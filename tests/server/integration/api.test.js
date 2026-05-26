@@ -12,6 +12,18 @@ describe('API', () => {
       expect(res.body.endpoints.auth).toBeDefined();
       expect(res.body.endpoints.assets).toBeDefined();
       expect(res.body.endpoints.ai).toBeDefined();
+      expect(res.body.endpoints.health).toBeDefined();
+    });
+  });
+
+  describe('GET /api/health', () => {
+    it('returns readiness diagnostics without secrets', async () => {
+      const res = await request(app).get('/api/health');
+      expect(res.status).toBe(200);
+      expect(res.body.service).toBe('real-estate-manager');
+      expect(res.body.readyForProduction).toEqual(expect.any(Boolean));
+      expect(res.body.checks).toBeDefined();
+      expect(JSON.stringify(res.body)).not.toMatch(/postgres(?:ql)?:\/\/|eyJ/i);
     });
   });
 

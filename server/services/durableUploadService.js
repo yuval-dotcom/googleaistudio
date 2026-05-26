@@ -16,6 +16,33 @@ function getSupabaseConfig() {
   return { url, serviceRoleKey, bucket };
 }
 
+function getNormalizedBaseUrl(url) {
+  return String(url || '').replace(/\/+$/, '');
+}
+
+function encodeObjectPath(objectPath) {
+  return String(objectPath || '')
+    .replace(/^\/+/, '')
+    .split('/')
+    .map((part) => encodeURIComponent(part))
+    .join('/');
+}
+
+function getStorageHeaders(serviceRoleKey, extraHeaders = {}) {
+  return {
+    Authorization: `Bearer ${serviceRoleKey}`,
+    apikey: serviceRoleKey,
+    ...extraHeaders,
+  };
+}
+
+function toAbsoluteStorageUrl(normalizedBase, signedUrl) {
+  if (/^https?:\/\//i.test(signedUrl)) return signedUrl;
+  if (signedUrl.startsWith('/storage/v1/')) return `${normalizedBase}${signedUrl}`;
+  if (signedUrl.startsWith('/object/')) return `${normalizedBase}/storage/v1${signedUrl}`;
+  return `${normalizedBase}/storage/v1/${signedUrl.replace(/^\/+/, '')}`;
+}
+
 export function isDurableUploadConfigured() {
   const { url, serviceRoleKey, bucket } = getSupabaseConfig();
   return Boolean(url && serviceRoleKey && bucket);
@@ -28,9 +55,8 @@ export async function uploadToDurableStorage({ localFilePath, objectPath, mimeTy
   }
 
   const fileBuffer = await fs.readFile(localFilePath);
-  const normalizedBase = url.replace(/\/+$/, '');
-  const uploadUrl = `${normalizedBase}/storage/v1/object/${bucket}/${objectPath}`;
-  const publicUrl = `${normalizedBase}/storage/v1/object/public/${bucket}/${objectPath}`;
+  const normalizedBase = getNormalizedBaseUrl(url);
+  const uploadUrl = `${normalizedBase}/storage/v1/object/${bucket}/${encodeObjectPath(objectPath)}`;
 
   let lastError = null;
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
@@ -41,12 +67,10 @@ export async function uploadToDurableStorage({ localFilePath, objectPath, mimeTy
       try {
         response = await fetch(uploadUrl, {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${serviceRoleKey}`,
-            apikey: serviceRoleKey,
+          headers: getStorageHeaders(serviceRoleKey, {
             'Content-Type': mimeType || 'application/octet-stream',
             'x-upsert': 'true',
-          },
+          }),
           body: fileBuffer,
           signal: controller.signal,
         });
@@ -55,7 +79,7 @@ export async function uploadToDurableStorage({ localFilePath, objectPath, mimeTy
       }
 
       if (response.ok) {
-        return { path: objectPath, url: publicUrl };
+        return { path: objectPath };
       }
 
       const bodyText = await response.text();
@@ -78,4 +102,49 @@ export async function uploadToDurableStorage({ localFilePath, objectPath, mimeTy
   }
 
   throw lastError || new Error('Durable upload failed after retries');
+}
+
+export async function createSignedDurableUrl({ objectPath, expiresInSeconds = 3600 }) {
+  const { url, serviceRoleKey, bucket } = getSupabaseConfig();
+  if (!url || !serviceRoleKey || !bucket) {
+    throw new Error('Durable upload is not configured');
+  }
+
+  const normalizedBase = getNormalizedBaseUrl(url);
+  const signUrl = `${normalizedBase}/storage/v1/object/sign/${bucket}/${encodeObjectPath(objectPath)}`;
+  const response = await fetch(signUrl, {
+    method: 'POST',
+    headers: getStorageHeaders(serviceRoleKey, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ expiresIn: expiresInSeconds }),
+  });
+
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(`Failed to sign durable upload (${response.status}): ${JSON.stringify(body)}`);
+  }
+
+  const signedUrl = body.signedURL || body.signedUrl || body.url;
+  if (!signedUrl) {
+    throw new Error('Supabase did not return a signed URL');
+  }
+  return toAbsoluteStorageUrl(normalizedBase, signedUrl);
+}
+
+export async function deleteFromDurableStorage({ objectPath }) {
+  const { url, serviceRoleKey, bucket } = getSupabaseConfig();
+  if (!url || !serviceRoleKey || !bucket) {
+    throw new Error('Durable upload is not configured');
+  }
+
+  const normalizedBase = getNormalizedBaseUrl(url);
+  const response = await fetch(`${normalizedBase}/storage/v1/object/${bucket}`, {
+    method: 'DELETE',
+    headers: getStorageHeaders(serviceRoleKey, { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ prefixes: [String(objectPath || '').replace(/^\/+/, '')] }),
+  });
+
+  if (!response.ok && response.status !== 404) {
+    const bodyText = await response.text().catch(() => '');
+    throw new Error(`Failed to delete durable upload (${response.status}): ${bodyText}`);
+  }
 }

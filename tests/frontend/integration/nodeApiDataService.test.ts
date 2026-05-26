@@ -78,6 +78,46 @@ describe('nodeApiDataService', () => {
     });
   });
 
+  describe('document links', () => {
+    it('requests a signed document URL with the auth token', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ url: '/uploads/contract.pdf' }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const url = await nodeApiDataService.getSignedUrl('uploads/contract.pdf');
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/upload/sign?path=uploads%2Fcontract.pdf',
+        expect.objectContaining({
+          headers: expect.objectContaining({ Authorization: 'Bearer fake-token' }),
+        })
+      );
+      expect(url).toMatch(/\/uploads\/contract\.pdf$/);
+    });
+
+    it('deletes an uploaded document with the auth token', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ ok: true }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await expect(
+        nodeApiDataService.deleteStorageFile({ path: 'uploads/contract.pdf' })
+      ).resolves.toBe(true);
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/upload?path=uploads%2Fcontract.pdf',
+        expect.objectContaining({
+          method: 'DELETE',
+          headers: expect.objectContaining({ Authorization: 'Bearer fake-token' }),
+        })
+      );
+    });
+  });
+
   describe('updateProperty', () => {
     it('sends currency and purchase NIS basis in update payload', async () => {
       const fetchMock = vi.fn().mockResolvedValue({

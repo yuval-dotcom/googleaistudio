@@ -3,7 +3,12 @@ import fs from 'fs';
 import fsPromises from 'fs/promises';
 import { randomUUID } from 'crypto';
 import { getUploadsDir } from '../config/uploads.js';
-import { isDurableUploadConfigured, uploadToDurableStorage } from '../services/durableUploadService.js';
+import {
+  createSignedDurableUrl,
+  deleteFromDurableStorage,
+  isDurableUploadConfigured,
+  uploadToDurableStorage,
+} from '../services/durableUploadService.js';
 
 const UPLOAD_DIR = getUploadsDir();
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
@@ -40,12 +45,21 @@ async function cleanupTempFile(filePath) {
   try {
     await fsPromises.unlink(filePath);
   } catch (error) {
+    if (error?.code === 'ENOENT') return;
     console.warn('Failed to clean up temp upload file', { filePath, error });
   }
 }
 
 function normalizeUploadPath(uploadPath) {
   return `/${String(uploadPath || '').replace(/^\/+/, '')}`;
+}
+
+function normalizeObjectPath(uploadPath) {
+  const raw = String(uploadPath || '').replace(/^\/+/, '');
+  if (!raw) return null;
+  const filename = path.basename(raw);
+  if (!filename || filename.startsWith('.') || filename.includes('..')) return null;
+  return `uploads/${filename}`;
 }
 
 export async function handleUpload(req, res) {
@@ -71,11 +85,12 @@ export async function handleUpload(req, res) {
         mimeType: req.file.mimetype,
       });
       await cleanupTempFile(req.file.path);
+      const signedUrl = await createSignedDurableUrl({ objectPath: uploaded.path });
       return res.json({
-        url: uploaded.url,
+        url: signedUrl,
         id: path.basename(req.file.filename),
         name: req.file.originalname,
-        path: normalizeUploadPath(uploaded.path),
+        path: uploaded.path,
         type,
         uploadedAt: new Date().toISOString(),
       });
@@ -95,4 +110,55 @@ export async function handleUpload(req, res) {
     type,
     uploadedAt: new Date().toISOString(),
   });
+}
+
+export async function handleSignedUploadUrl(req, res) {
+  const objectPath = normalizeObjectPath(req.query.path);
+  if (!objectPath) {
+    return res.status(400).json({ error: 'Invalid upload path' });
+  }
+
+  if (process.env.VERCEL) {
+    if (!isDurableUploadConfigured()) {
+      return res.status(503).json({
+        error: 'Upload storage not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET.',
+      });
+    }
+
+    try {
+      const url = await createSignedDurableUrl({ objectPath });
+      return res.json({ url, expiresInSeconds: 3600 });
+    } catch (error) {
+      console.error('Failed to sign durable upload URL', error);
+      return res.status(502).json({ error: 'Failed to create document link' });
+    }
+  }
+
+  return res.json({ url: `/uploads/${path.basename(objectPath)}`, expiresInSeconds: 3600 });
+}
+
+export async function handleDeleteUpload(req, res) {
+  const objectPath = normalizeObjectPath(req.query.path || req.body?.path);
+  if (!objectPath) {
+    return res.status(400).json({ error: 'Invalid upload path' });
+  }
+
+  if (process.env.VERCEL) {
+    if (!isDurableUploadConfigured()) {
+      return res.status(503).json({
+        error: 'Upload storage not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET.',
+      });
+    }
+
+    try {
+      await deleteFromDurableStorage({ objectPath });
+      return res.json({ ok: true });
+    } catch (error) {
+      console.error('Failed to delete durable upload', error);
+      return res.status(502).json({ error: 'Failed to delete document' });
+    }
+  }
+
+  await cleanupTempFile(path.join(UPLOAD_DIR, path.basename(objectPath)));
+  return res.json({ ok: true });
 }

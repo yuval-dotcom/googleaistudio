@@ -1,9 +1,30 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { getUploadMiddleware, handleUpload } from '../controllers/uploadController.js';
+import {
+  getUploadMiddleware,
+  handleDeleteUpload,
+  handleSignedUploadUrl,
+  handleUpload,
+} from '../controllers/uploadController.js';
 
 const router = Router();
 const uploadMw = getUploadMiddleware(multer);
+
+router.get('/sign', async (req, res, next) => {
+  try {
+    await handleSignedUploadUrl(req, res);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/', async (req, res, next) => {
+  try {
+    await handleDeleteUpload(req, res);
+  } catch (error) {
+    next(error);
+  }
+});
 
 router.post('/', uploadMw, async (req, res, next) => {
   try {

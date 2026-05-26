@@ -8,6 +8,11 @@ import { getToken } from './nodeAuthService';
 
 const API = '';
 
+function toAbsoluteUrl(url: string): string {
+  if (!url || url.startsWith('http') || typeof window === 'undefined') return url;
+  return window.location.origin + url;
+}
+
 function mapCurrency(value: unknown): 'NIS' | 'USD' | 'EUR' {
   return value === 'NIS' || value === 'USD' || value === 'EUR' ? value : 'NIS';
 }
@@ -119,11 +124,31 @@ export const nodeApiDataService = {
     return {
       id: data.id,
       name: data.name,
-      url: data.url?.startsWith('http') ? data.url : (typeof window !== 'undefined' ? window.location.origin + data.url : data.url),
+      url: toAbsoluteUrl(data.url),
       path: data.path || data.url,
       type: data.type || 'pdf',
       uploadedAt: data.uploadedAt,
     };
+  },
+
+  async getSignedUrl(path: string): Promise<string> {
+    const res = await fetch(API + `/api/upload/sign?path=${encodeURIComponent(path)}`, {
+      headers: authHeaders(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return toAbsoluteUrl(data.url);
+  },
+
+  async deleteStorageFile(doc: { path?: string; url?: string }): Promise<boolean> {
+    const uploadPath = doc.path || doc.url || '';
+    const res = await fetch(API + `/api/upload?path=${encodeURIComponent(uploadPath)}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return true;
   },
 
   async addTransaction(payload: {

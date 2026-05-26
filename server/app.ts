@@ -18,6 +18,7 @@ import alertRoutes from './routes/alertRoutes.js';
 import bankAccountRoutes from './routes/bankAccountRoutes.js';
 import geocodeRoutes from './routes/geocodeRoutes.js';
 import { getUploadsDir } from './config/uploads.js';
+import { getProductionReadiness } from './config/productionReadiness.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -46,6 +47,9 @@ app.get('/api', (req, res) => {
         'GET /api/auth/me':
           'Current user (Header: Authorization Bearer <token>)',
         'GET /api/auth/users': 'List all users (dev only; 404 in production)',
+      },
+      health: {
+        'GET /api/health': 'Production readiness checks without exposing secrets',
       },
       ai: {
         'POST /api/ai':
@@ -118,6 +122,9 @@ app.get('/api', (req, res) => {
       upload: {
         'POST /api/upload':
           'Upload file (multipart file; returns { url, id, name, path, uploadedAt })',
+        'GET /api/upload/sign?path=uploads/file.pdf':
+          'Create a temporary secure document URL',
+        'DELETE /api/upload?path=uploads/file.pdf': 'Delete an uploaded document',
       },
       geocode: {
         'POST /api/geocode':
@@ -136,6 +143,14 @@ app.get('/api', (req, res) => {
       },
     },
     note: 'Protected routes (assets, transactions, units, etc.) require header: Authorization Bearer <token>',
+  });
+});
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    service: 'real-estate-manager',
+    checkedAt: new Date().toISOString(),
+    ...getProductionReadiness(),
   });
 });
 

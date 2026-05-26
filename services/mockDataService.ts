@@ -182,6 +182,10 @@ class DataService {
     });
   }
 
+  getSignedUrl(path: string): Promise<string> {
+    return Promise.resolve(path);
+  }
+
   deleteStorageFile(doc: PropertyDocument): Promise<boolean> {
     return new Promise((resolve) => setTimeout(() => resolve(true), 500));
   }

@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { getUploadMiddleware, handleUpload } from '../../../server/controllers/uploadController.js';
+import {
+  getUploadMiddleware,
+  handleDeleteUpload,
+  handleSignedUploadUrl,
+  handleUpload,
+} from '../../../server/controllers/uploadController.js';
 
 describe('uploadController', () => {
   describe('getUploadMiddleware', () => {
@@ -86,6 +91,39 @@ describe('uploadController', () => {
 
       expect(payload.url).toBe('/uploads/unsafe.pdf');
       expect(payload.type).toBe('pdf');
+    });
+
+    it('returns local signed URL for stored upload paths', async () => {
+      const req = { query: { path: 'uploads/contract.pdf' } };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleSignedUploadUrl(req, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledWith({
+        url: '/uploads/contract.pdf',
+        expiresInSeconds: 3600,
+      });
+    });
+
+    it('rejects missing signed URL paths', async () => {
+      const req = { query: {} };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleSignedUploadUrl(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Invalid upload path' });
+    });
+
+    it('deletes a local upload path', async () => {
+      const req = { query: { path: 'uploads/old.pdf' }, body: {} };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleDeleteUpload(req, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json).toHaveBeenCalledWith({ ok: true });
     });
   });
 });

@@ -2,9 +2,9 @@
 <img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
 </div>
 
-# Run and deploy your AI Studio app
+# Real Estate Manager
 
-This contains everything you need to run your app locally.
+Family real-estate portfolio manager for assets, partners, ownership, leases, documents, and reports.
 
 View your app in AI Studio: https://ai.studio/apps/drive/1jviDTpVMtGV-uakToRHlmlpvZerNQIrC
 
@@ -13,9 +13,11 @@ View your app in AI Studio: https://ai.studio/apps/drive/1jviDTpVMtGV-uakToRHlml
 **Prerequisites:** Node.js
 
 1. Install dependencies: `npm install`
-2. Copy [.env.example](.env.example) to `.env` or `.env.local` and set:
-   - **VITE_SUPABASE_URL** / **VITE_SUPABASE_ANON_KEY** – for real auth and data (optional; you can use Demo Mode without these)
-   - **GEMINI_API_KEY** – used only on the server for the AI features (never sent to the browser)
+2. Copy [.env.example](.env.example) to `.env` and set the database/storage values when you want real Supabase persistence.
+   - **DATABASE_URL** / **DIRECT_URL** – Supabase PostgreSQL for Prisma.
+   - **JWT_SECRET** – required for real login sessions.
+   - **SUPABASE_URL** / **SUPABASE_SERVICE_ROLE_KEY** / **SUPABASE_STORAGE_BUCKET** – required for document uploads in Vercel.
+   - **GEMINI_API_KEY** – optional server-side AI features.
 3. Run the app: `npm run dev`
 
 The app runs at http://localhost:3000. AI requests go through `/api/ai` on the same server so the Gemini key never reaches the client.
@@ -48,9 +50,16 @@ The product model separates business partners from login users. A partner can ap
 
 ## Production
 
-1. `npm run build`
-2. Set **GEMINI_API_KEY** (and optionally **PORT**) in the environment
-3. `npm run start` – serves the built app and `/api/ai` (with rate limiting)
+The recommended first deployment is Vercel all-in-one:
+
+1. Connect the GitHub repo `real-estate-manager` to Vercel.
+2. Add the environment variables from [.env.example](.env.example).
+3. Create a Supabase Storage bucket named `property-documents`.
+4. Run `npm run db:migrate:deploy` against Supabase before the first real use.
+5. After deploy, open `/api` and `/api/health`.
+6. Run `npm run smoke:prod -- https://your-app.vercel.app`.
+
+Detailed Hebrew checklist: [docs/production-supabase.md](docs/production-supabase.md).
 
 ## Tests
 
@@ -68,12 +77,15 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
 2. **משתני סביבה:** וודא שקיים `.env` עם לפחות:
    - `DATABASE_URL` (למשל Supabase pooler על פורט `6543`; ראו סעיף "Supabase + Prisma (stable flow)")
    - `DIRECT_URL` (למשל Supabase direct על פורט `5432`; נדרש ל-migrate/introspection)
-   - `GEMINI_API_KEY` (לפיצ'רים של AI)
-3. **מסד נתונים:** `npx prisma generate` ואז `npx prisma migrate deploy` (או `npx prisma db push` לפיתוח).
-4. **משתמש ל-seed:** צור משתמש אחת (הרשמה מהאפליקציה) או הוסף ידנית. אחר כך אפשר להריץ:  
+   - `JWT_SECRET`
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` אם בודקים העלאות קבצים כמו production.
+   - `GEMINI_API_KEY` רק אם בודקים AI.
+3. **בדיקת env:** `npm run check:prod-env`.
+4. **מסד נתונים:** `npm run db:generate` ואז `npm run db:migrate:deploy` (או `npx prisma db push` לפיתוח).
+5. **משתמש ל-seed:** צור משתמש אחת (הרשמה מהאפליקציה) או הוסף ידנית. אחר כך אפשר להריץ:
    `npm run seed "data/mangeassests.xlsx" <האימייל-שלך>`
-5. **טסטים:** `npm run test:run` – אם הכל עובר, הקוד והשירותים בסדר.
-6. **הרצה:** `npm run dev` – גלוש ל־http://localhost:3000, התחבר, ובדוק נכסים/תשואות/העלאות וכו'.
+6. **טסטים:** `npm run test:run` – אם הכל עובר, הקוד והשירותים בסדר.
+7. **הרצה:** `npm run dev` – גלוש ל־http://localhost:3000, התחבר, ובדוק נכסים/תשואות/העלאות וכו'.
 
 אם כל השלבים עוברים והאפליקציה מגיבה כרגיל – הסביבה הלוקאלית תקינה.
 
@@ -85,14 +97,21 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
 2. **משתני סביבה** (חובה בסביבת production):
    - `DATABASE_URL` – חיבור למסד נתונים (ב-production עדיף PostgreSQL, לא SQLite).
    - `DIRECT_URL` – חיבור direct ל-PostgreSQL עבור Prisma migrate/introspection.
-   - `GEMINI_API_KEY` – מפתח ל־Gemini.
    - `JWT_SECRET` – מחרוזת סודית חזקה (לא להשאיר את ברירת המחדל).
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` – חובה אם מעלים קבצים ב-Vercel (הקבצים מועלים ל-Supabase Storage ולא נשמרים מקומית).
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` – חובה אם מעלים קבצים ב-Vercel. ה-bucket יכול להיות פרטי; האפליקציה יוצרת signed URLs זמניים.
+   - `GEMINI_API_KEY` – אופציונלי, רק לפיצ'רים של AI.
    - `PORT` – (אופציונלי) פורט השרת, ברירת מחדל 3000.
-3. **מסד נתונים:** באותו שרת/סביבה הרץ `npx prisma migrate deploy` מול ה־`DATABASE_URL` של production.
-4. **הפעלת השרת:** `npm run start` (או `node server.js`).
+3. **בדיקת env:** `npm run check:prod-env`.
+4. **מסד נתונים:** באותו שרת/סביבה הרץ `npm run db:migrate:deploy` מול ה־`DATABASE_URL` של production.
+5. **הפעלת השרת:** `npm run start` (או ב-Vercel דרך `api/server.js`).
 
 האפליקציה תגיש את הקבצים מ־`dist/` ואת כל ה־API (כולל `/api/ai`, `/api/assets` וכו'). וודא שה־reverse proxy (אם יש) מפנה נכון ל־Node על ה־PORT שבחרת.
+
+בדיקת deploy מהירה:
+
+- `/api` – צריך להחזיר JSON עם endpoints.
+- `/api/health` – צריך להחזיר `readyForProduction: true`.
+- `npm run smoke:prod -- https://your-app.vercel.app` – בודק את שני ה-endpoints האלה מבחוץ.
 
 ---
 
