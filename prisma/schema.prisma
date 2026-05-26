@@ -66,7 +66,10 @@ model Asset {
 
   // נתונים פיננסיים בסיסיים
   purchaseYear    Int?          // שנת קנייה
+  currency        String        @default("NIS") // מטבע הנכס המקומי: NIS / USD / EUR
   purchasePrice   Float         @default(0) // מחיר קנייה (100%)
+  purchasePriceNIS Float?       // מחיר קנייה בשקלים ביום הרכישה, לצורך השוואת שערי מט"ח
+  purchaseExchangeRate Float?   // שער רכישה: כמה ש"ח היה שווה מטבע מקומי אחד ביום הקנייה
   currentValue    Float         @default(0) // שווי נוכחי (100%)
 
   // שדות ייעודיים להון פנסיוני (קרנות, קופות, פנסיה)

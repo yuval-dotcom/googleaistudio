@@ -37,7 +37,10 @@ describe('assetService (server)', () => {
         usageType: 'Residential',
         occupancyRate: 1,
         purchaseYear: 2020,
+        currency: 'NIS',
         purchasePrice: 100,
+        purchasePriceNIS: 100,
+        purchaseExchangeRate: 1,
         currentValue: 120,
         pensionFundType: null,
         pensionProvider: null,
@@ -81,7 +84,10 @@ describe('assetService (server)', () => {
       pensionBalance: null,
       pensionVesting: null,
       purchaseYear: null,
+      currency: 'USD',
       purchasePrice: 50,
+      purchasePriceNIS: 180,
+      purchaseExchangeRate: 3.6,
       currentValue: 80,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -95,7 +101,10 @@ describe('assetService (server)', () => {
     const payload = {
       name: 'New Asset',
       type: 'residential',
+      currency: 'USD',
       purchasePrice: 50,
+      purchasePriceNIS: 180,
+      purchaseExchangeRate: 3.6,
       currentValue: 80,
     };
 
@@ -106,7 +115,10 @@ describe('assetService (server)', () => {
         userId: 'u1',
         name: 'New Asset',
         type: 'RESIDENTIAL',
+        currency: 'USD',
         purchasePrice: 50,
+        purchasePriceNIS: 180,
+        purchaseExchangeRate: 3.6,
         currentValue: 80,
       }),
       include: expect.any(Object),
@@ -131,7 +143,10 @@ describe('assetService (server)', () => {
       pensionBalance: null,
       pensionVesting: null,
       purchaseYear: 2019,
+      currency: 'EUR',
       purchasePrice: 200,
+      purchasePriceNIS: 760,
+      purchaseExchangeRate: 3.8,
       currentValue: 250,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -144,7 +159,13 @@ describe('assetService (server)', () => {
 
     const result = await assetService.updateAsset(
       'a3',
-      { name: 'Updated', type: 'commercial' },
+      {
+        name: 'Updated',
+        type: 'commercial',
+        currency: 'EUR',
+        purchasePriceNIS: 760,
+        purchaseExchangeRate: 3.8,
+      },
       'u2',
     );
 
@@ -153,10 +174,12 @@ describe('assetService (server)', () => {
       data: expect.objectContaining({
         name: 'Updated',
         type: 'COMMERCIAL',
+        currency: 'EUR',
+        purchasePriceNIS: 760,
+        purchaseExchangeRate: 3.8,
       }),
       include: expect.any(Object),
     });
     expect(result.name).toBe('Updated');
   });
 });
-

@@ -54,6 +54,7 @@ export interface Property {
   currency: CurrencyCode;
   purchasePrice: number;
   purchasePriceNIS?: number;
+  purchaseExchangeRate?: number; // NIS per one local currency unit at purchase date
   marketValue: number;
   incomeTaxRate: number;
   propertyTaxRate: number;

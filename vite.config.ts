@@ -1,5 +1,5 @@
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import { aiApiPlugin } from './vite-plugin-ai-api';
 
@@ -24,8 +24,8 @@ export default defineConfig({
     },
     projects: [
       {
-        name: 'frontend',
         test: {
+          name: 'frontend',
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
           include: ['tests/frontend/**/*.{test,spec}.{ts,tsx}'],
@@ -33,10 +33,10 @@ export default defineConfig({
         },
       },
       {
-        name: 'server',
         test: {
+          name: 'server',
           environment: 'node',
-          include: ['tests/server/**/*.{test,spec}.js'],
+          include: ['tests/server/**/*.{test,spec}.{js,ts}'],
           exclude: ['node_modules/**'],
         },
       },

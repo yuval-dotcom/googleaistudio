@@ -27,6 +27,14 @@ function normalizeAssetType(type: unknown): AssetType {
   throw HttpError.badRequest(`Unsupported asset type: ${String(type)}`);
 }
 
+function normalizeCurrency(currency: unknown): 'NIS' | 'USD' | 'EUR' {
+  if (currency == null || currency === '') return 'NIS';
+  if (currency === 'NIS' || currency === 'USD' || currency === 'EUR') {
+    return currency;
+  }
+  throw HttpError.badRequest(`Unsupported currency: ${String(currency)}`);
+}
+
 function requireUserId(userId: string | null | undefined): string {
   if (!userId) {
     throw HttpError.unauthorized('userId is required for tenant-scoped access');
@@ -72,7 +80,10 @@ interface CreateAssetInput {
   pensionBalance?: number;
   pensionVesting?: string | Date | null;
   purchaseYear?: number;
+  currency?: string;
   purchasePrice?: number;
+  purchasePriceNIS?: number | null;
+  purchaseExchangeRate?: number | null;
   currentValue?: number;
 }
 
@@ -99,7 +110,10 @@ export async function createAsset(
         ? new Date(data.pensionVesting)
         : undefined,
       purchaseYear: data.purchaseYear ?? undefined,
+      currency: normalizeCurrency(data.currency),
       purchasePrice: data.purchasePrice ?? 0,
+      purchasePriceNIS: data.purchasePriceNIS ?? undefined,
+      purchaseExchangeRate: data.purchaseExchangeRate ?? undefined,
       currentValue: data.currentValue ?? 0,
     },
     include: includeAll,
@@ -146,8 +160,17 @@ export async function updateAsset(
       ...(data.purchaseYear !== undefined && {
         purchaseYear: data.purchaseYear,
       }),
+      ...(data.currency !== undefined && {
+        currency: normalizeCurrency(data.currency),
+      }),
       ...(data.purchasePrice !== undefined && {
         purchasePrice: data.purchasePrice,
+      }),
+      ...(data.purchasePriceNIS !== undefined && {
+        purchasePriceNIS: data.purchasePriceNIS,
+      }),
+      ...(data.purchaseExchangeRate !== undefined && {
+        purchaseExchangeRate: data.purchaseExchangeRate,
       }),
       ...(data.currentValue !== undefined && {
         currentValue: data.currentValue,
@@ -168,4 +191,3 @@ export async function deleteAsset(
     where,
   });
 }
-

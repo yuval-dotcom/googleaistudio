@@ -28,3 +28,8 @@ dist-ssr
 /generated/prisma
 prisma/dev.db
 uploads/
+
+# Local Codex preview screenshots
+preview-*.png
+real-estate-manager-mvvm.bundle
+real-estate-manager-mvvm.patch

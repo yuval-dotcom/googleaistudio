@@ -95,14 +95,37 @@ export async function create(
   next: NextFunction,
 ) {
   try {
-    const { name, type, purchaseYear, purchasePrice, currentValue } =
-      (req.body as any) || {};
+    const {
+      name,
+      type,
+      country,
+      city,
+      address,
+      currency,
+      purchaseYear,
+      purchasePrice,
+      purchasePriceNIS,
+      purchaseExchangeRate,
+      currentValue,
+    } = (req.body as any) || {};
     if (!name || !type) {
       res.status(400).json({ error: 'name and type are required' });
       return;
     }
     const asset = await assetService.createAsset(
-      { name, type, purchaseYear, purchasePrice, currentValue },
+      {
+        name,
+        type,
+        country,
+        city,
+        address,
+        currency,
+        purchaseYear,
+        purchasePrice,
+        purchasePriceNIS,
+        purchaseExchangeRate,
+        currentValue,
+      },
       req.userId ?? null,
     );
     res.status(201).json(asset);
@@ -156,4 +179,3 @@ export async function remove(
     next(err);
   }
 }
-

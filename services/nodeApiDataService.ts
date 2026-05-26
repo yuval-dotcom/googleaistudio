@@ -8,6 +8,10 @@ import { getToken } from './nodeAuthService';
 
 const API = '';
 
+function mapCurrency(value: unknown): 'NIS' | 'USD' | 'EUR' {
+  return value === 'NIS' || value === 'USD' || value === 'EUR' ? value : 'NIS';
+}
+
 function authHeaders(): HeadersInit {
   const token = getToken();
   return {
@@ -48,8 +52,10 @@ function mapAssetToProperty(a: any): Property {
     address: a.name || '',
     country: a.country || 'Israel',
     type: a.type || 'Commercial',
-    currency: 'NIS',
+    currency: mapCurrency(a.currency),
     purchasePrice: a.purchasePrice ?? 0,
+    purchasePriceNIS: a.purchasePriceNIS ?? undefined,
+    purchaseExchangeRate: a.purchaseExchangeRate ?? undefined,
     marketValue: a.currentValue ?? 0,
     incomeTaxRate: 0,
     propertyTaxRate: 0,
@@ -197,12 +203,35 @@ export const nodeApiDataService = {
         name: property.address,
         type: property.type,
         country: property.country,
+        currency: property.currency,
         purchasePrice: property.purchasePrice,
+        purchasePriceNIS: property.purchasePriceNIS,
+        purchaseExchangeRate: property.purchaseExchangeRate,
         currentValue: property.marketValue,
       }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.error || res.statusText);
+  },
+
+  async addProperty(property: Omit<Property, 'id'>): Promise<Property> {
+    const res = await fetch(API + '/api/assets', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        name: property.address,
+        type: property.type,
+        country: property.country,
+        currency: property.currency,
+        purchasePrice: property.purchasePrice,
+        purchasePriceNIS: property.purchasePriceNIS,
+        purchaseExchangeRate: property.purchaseExchangeRate,
+        currentValue: property.marketValue,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return mapAssetToProperty(data);
   },
 
   async deleteProperty(propertyId: string): Promise<void> {

@@ -1,8 +1,7 @@
-
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Property, Transaction, CurrencyCode, Language } from './types';
-import { nodeApiDataService } from './services/nodeApiDataService';
-import { dataService as mockDataService } from './services/mockDataService';
+import React, { createContext, useContext } from 'react';
+import type { CurrencyCode, Language, Property, Transaction } from './types';
+import type { DataServicePort } from './models/appModel';
+import { useAppViewModel } from './viewmodels/useAppViewModel';
 
 interface AppContextType {
   properties: Property[];
@@ -17,55 +16,37 @@ interface AppContextType {
   updatePropertyLocally: (p: Property) => void;
   isDemo: boolean;
   setIsDemo: (val: boolean) => void;
-  dataService: any;
+  dataService: DataServicePort;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [properties, setProperties] = useState<Property[]>([]);
-  const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [globalCurrency, setGlobalCurrency] = useState<CurrencyCode>('NIS');
-  // Changed default language to 'en'
-  const [lang, setLang] = useState<Language>('en');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [isDemo, setIsDemo] = useState(false);
+  const viewModel = useAppViewModel();
 
-  const dataService = isDemo ? mockDataService : nodeApiDataService;
-
-  const refreshData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [props, txs] = await Promise.all([
-        dataService.getProperties(),
-        dataService.getTransactions()
-      ]);
-      setProperties(props);
-      setTransactions(txs);
-    } catch (err: any) {
-      console.error("Data fetch error:", err);
-      if (!isDemo && err.code === '42P01') {
-        setError("MISSING_TABLES");
-      } else {
-        setError("Connection error. Please check your network.");
-      }
-    } finally {
-      setLoading(false);
+  const setIsDemo = (enabled: boolean) => {
+    if (enabled) {
+      viewModel.onDemoLogin();
+      return;
     }
-  }, [isDemo, dataService]);
-
-  const updatePropertyLocally = (updated: Property) => {
-    setProperties(prev => prev.map(p => p.id === updated.id ? updated : p));
+    void viewModel.onLogout();
   };
 
   return (
     <AppContext.Provider value={{
-      properties, transactions, globalCurrency, lang, loading, error,
-      setGlobalCurrency, setLang, refreshData, updatePropertyLocally,
-      isDemo, setIsDemo,
-      dataService
+      properties: viewModel.properties,
+      transactions: viewModel.transactions,
+      globalCurrency: viewModel.globalCurrency,
+      lang: viewModel.lang,
+      loading: viewModel.loading || viewModel.isPropertiesFetching || viewModel.isTransactionsFetching,
+      error: viewModel.dbError,
+      setGlobalCurrency: viewModel.setGlobalCurrency,
+      setLang: viewModel.setLang,
+      refreshData: viewModel.onRefreshData,
+      updatePropertyLocally: viewModel.onPropertyUpdated,
+      isDemo: viewModel.isDemo,
+      setIsDemo,
+      dataService: viewModel.activeService
     }}>
       {children}
     </AppContext.Provider>

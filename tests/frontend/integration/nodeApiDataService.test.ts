@@ -21,7 +21,10 @@ describe('nodeApiDataService', () => {
             id: 'a1',
             name: 'Building A',
             type: 'Residential',
+            currency: 'USD',
             purchasePrice: 100,
+            purchasePriceNIS: 350,
+            purchaseExchangeRate: 3.5,
             currentValue: 120,
             units: [{ id: 'u1', description: 'Unit 1', sizeSqm: 50 }],
           },
@@ -31,7 +34,10 @@ describe('nodeApiDataService', () => {
       expect(list).toHaveLength(1);
       expect(list[0].id).toBe('a1');
       expect(list[0].address).toBe('Building A');
+      expect(list[0].currency).toBe('USD');
       expect(list[0].purchasePrice).toBe(100);
+      expect(list[0].purchasePriceNIS).toBe(350);
+      expect(list[0].purchaseExchangeRate).toBe(3.5);
       expect(list[0].marketValue).toBe(120);
       expect(list[0].units).toHaveLength(1);
       expect(list[0].units[0].name).toBe('Unit 1');
@@ -73,7 +79,7 @@ describe('nodeApiDataService', () => {
   });
 
   describe('updateProperty', () => {
-    it('sends country in update payload', async () => {
+    it('sends currency and purchase NIS basis in update payload', async () => {
       const fetchMock = vi.fn().mockResolvedValue({
         ok: true,
         json: async () => ({}),
@@ -88,6 +94,8 @@ describe('nodeApiDataService', () => {
         type: 'Commercial',
         currency: 'EUR',
         purchasePrice: 100,
+        purchasePriceNIS: 380,
+        purchaseExchangeRate: 3.8,
         marketValue: 120,
         incomeTaxRate: 0,
         propertyTaxRate: 0,
@@ -97,7 +105,53 @@ describe('nodeApiDataService', () => {
       const [, init] = fetchMock.mock.calls[0];
       const body = JSON.parse(String(init.body));
       expect(body.country).toBe('Germany');
+      expect(body.currency).toBe('EUR');
+      expect(body.purchasePriceNIS).toBe(380);
+      expect(body.purchaseExchangeRate).toBe(3.8);
       expect(body.name).toBe('New Address');
+    });
+  });
+
+  describe('addProperty', () => {
+    it('sends currency and purchase NIS basis in create payload', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: 'a2',
+          name: 'Berlin Unit',
+          type: 'Commercial',
+          country: 'Germany',
+          currency: 'EUR',
+          purchasePrice: 200,
+          purchasePriceNIS: 810,
+          purchaseExchangeRate: 4.05,
+          currentValue: 230,
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      const created = await nodeApiDataService.addProperty({
+        userId: 'u1',
+        address: 'Berlin Unit',
+        country: 'Germany',
+        type: 'Commercial',
+        currency: 'EUR',
+        purchasePrice: 200,
+        purchasePriceNIS: 810,
+        purchaseExchangeRate: 4.05,
+        marketValue: 230,
+        incomeTaxRate: 0,
+        propertyTaxRate: 0,
+      } as any);
+
+      const [, init] = fetchMock.mock.calls[0];
+      const body = JSON.parse(String(init.body));
+      expect(body.currency).toBe('EUR');
+      expect(body.purchasePriceNIS).toBe(810);
+      expect(body.purchaseExchangeRate).toBe(4.05);
+      expect(created.currency).toBe('EUR');
+      expect(created.purchasePriceNIS).toBe(810);
+      expect(created.purchaseExchangeRate).toBe(4.05);
     });
   });
 });

@@ -20,6 +20,32 @@ View your app in AI Studio: https://ai.studio/apps/drive/1jviDTpVMtGV-uakToRHlml
 
 The app runs at http://localhost:3000. AI requests go through `/api/ai` on the same server so the Gemini key never reaches the client.
 
+## Frontend architecture
+
+The frontend now follows a lightweight MVVM structure:
+
+- **Models:** `types.ts` contains the domain entities; `models/appModel.ts` defines app-level contracts such as the authenticated user, data-service port, query keys, and view-model shape.
+- **ViewModels:** `viewmodels/useAppViewModel.ts` owns app state, auth/session transitions, React Query data loading, navigation actions, and persistence of app preferences.
+- **Views:** `views/*` and `components/*` render UI from props. `views/AppView.tsx` is the root view that maps the app view model to the existing screens.
+- **Services:** `services/*` remain infrastructure adapters for Node API, mock/demo data, currency, AI, notifications, and translations.
+
+When adding new screens, keep business flow and data orchestration in a `viewmodels/use...ViewModel.ts` hook, keep UI rendering in `views/*`, and depend on service ports instead of importing backend/mock services directly inside views.
+
+### Domain model direction
+
+The product model separates business partners from login users. A partner can appear in ownership, reports, and reimbursements even if they do not yet have an app account.
+
+- Assets can be active, vacant, sold, or under construction.
+- Assets can contain multiple rentable units, and each unit can have its own lease.
+- Asset ownership must total 100%.
+- Ownership can be direct partner ownership or indirect ownership through a company.
+- Companies have their own partner ownership split, which is used to resolve effective partner ownership.
+- Company portfolio views show the viewer's relative share through that company, not the company's full gross share.
+- Shared expenses are split by ownership, while `paidByPartnerId` tracks who paid and who should reimburse.
+- Lease alerts use a 90-day default window for contracts ending soon.
+- Tax summaries currently provide accountant-ready income, expense, carried-loss, taxable-profit, and estimated-tax calculations; country-specific tax law should be layered on top later.
+- Audit entries track who changed what and when for assets, units, leases, ownership, companies, transactions, and documents.
+
 ## Production
 
 1. `npm run build`

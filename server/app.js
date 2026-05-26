@@ -52,7 +52,7 @@ app.get('/api', (req, res) => {
         'GET /api/assets/:id': 'Get one asset (with units, ownerships, loans, transactions)',
         'GET /api/assets/:id/projection': '5-year cash flow projection (query: years?)',
         'GET /api/assets/:id/ownership-income': 'Income per ownership entity',
-        'POST /api/assets': 'Create asset (body: name, type, purchaseYear?, purchasePrice?, currentValue?)',
+        'POST /api/assets': 'Create asset (body: name, type, country?, currency?, purchaseYear?, purchasePrice?, purchasePriceNIS?, purchaseExchangeRate?, currentValue?)',
         'PUT /api/assets/:id': 'Update asset',
         'DELETE /api/assets/:id': 'Delete asset',
       },
@@ -178,4 +178,3 @@ app.get('*', (req, res) => {
 
 // Centralized error handling (after all routes and the SPA fallback)
 app.use(errorHandler);
-

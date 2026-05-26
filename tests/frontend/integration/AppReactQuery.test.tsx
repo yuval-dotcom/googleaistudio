@@ -59,10 +59,9 @@ describe('App + React Query integration', () => {
       expect(mockGetTransactions).toHaveBeenCalled();
     });
 
-    // Once data is loaded, dashboard title should appear
+    // Once data is loaded, the dashboard heading should appear.
     await waitFor(() => {
-      expect(screen.getByText(/dashboard/i)).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: /dashboard/i })).toBeInTheDocument();
     });
   });
 });
-

@@ -43,10 +43,34 @@ export async function ownershipIncome(req, res) {
 
 export async function create(req, res) {
   try {
-    const { name, type, purchaseYear, purchasePrice, currentValue } = req.body || {};
+    const {
+      name,
+      type,
+      country,
+      city,
+      address,
+      currency,
+      purchaseYear,
+      purchasePrice,
+      purchasePriceNIS,
+      purchaseExchangeRate,
+      currentValue,
+    } = req.body || {};
     if (!name || !type) return res.status(400).json({ error: 'name and type are required' });
     const asset = await assetService.createAsset(
-      { name, type, purchaseYear, purchasePrice, currentValue },
+      {
+        name,
+        type,
+        country,
+        city,
+        address,
+        currency,
+        purchaseYear,
+        purchasePrice,
+        purchasePriceNIS,
+        purchaseExchangeRate,
+        currentValue,
+      },
       req.userId
     );
     res.status(201).json(asset);

@@ -19,6 +19,14 @@ function normalizeAssetType(type) {
   return 'COMMERCIAL';
 }
 
+function normalizeCurrency(currency) {
+  if (currency == null || currency === '') return 'NIS';
+  if (currency === 'NIS' || currency === 'USD' || currency === 'EUR') {
+    return currency;
+  }
+  throw new Error(`Unsupported currency: ${String(currency)}`);
+}
+
 export async function getAllAssets(userId) {
   return prisma.asset.findMany({
     where: userId != null ? { userId } : {},
@@ -52,7 +60,10 @@ export async function createAsset(data, userId = null) {
       pensionBalance: data.pensionBalance ?? undefined,
       pensionVesting: data.pensionVesting ? new Date(data.pensionVesting) : undefined,
       purchaseYear: data.purchaseYear ?? undefined,
+      currency: normalizeCurrency(data.currency),
       purchasePrice: data.purchasePrice ?? 0,
+      purchasePriceNIS: data.purchasePriceNIS ?? undefined,
+      purchaseExchangeRate: data.purchaseExchangeRate ?? undefined,
       currentValue: data.currentValue ?? 0,
     },
     include: includeAll,
@@ -79,7 +90,10 @@ export async function updateAsset(id, data, userId = null) {
         pensionVesting: data.pensionVesting ? new Date(data.pensionVesting) : null,
       }),
       ...(data.purchaseYear !== undefined && { purchaseYear: data.purchaseYear }),
+      ...(data.currency !== undefined && { currency: normalizeCurrency(data.currency) }),
       ...(data.purchasePrice !== undefined && { purchasePrice: data.purchasePrice }),
+      ...(data.purchasePriceNIS !== undefined && { purchasePriceNIS: data.purchasePriceNIS }),
+      ...(data.purchaseExchangeRate !== undefined && { purchaseExchangeRate: data.purchaseExchangeRate }),
       ...(data.currentValue !== undefined && { currentValue: data.currentValue }),
     },
     include: includeAll,
