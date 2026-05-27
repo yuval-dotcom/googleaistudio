@@ -54,12 +54,64 @@ function normalizeUploadPath(uploadPath) {
   return `/${String(uploadPath || '').replace(/^\/+/, '')}`;
 }
 
-function normalizeObjectPath(uploadPath) {
+function normalizeLocalObjectPath(uploadPath) {
   const raw = String(uploadPath || '').replace(/^\/+/, '');
   if (!raw) return null;
   const filename = path.basename(raw);
   if (!filename || filename.startsWith('.') || filename.includes('..')) return null;
   return `uploads/${filename}`;
+}
+
+function getUserUploadPrefix(userId) {
+  const cleanUserId = String(userId || '').trim();
+  if (!cleanUserId || cleanUserId.includes('/') || cleanUserId.includes('..')) return null;
+  return `uploads/${cleanUserId}/`;
+}
+
+function extractObjectPath(uploadPath) {
+  const input = String(uploadPath || '').trim();
+  if (!input) return null;
+
+  let raw = input;
+  if (/^https?:\/\//i.test(input)) {
+    try {
+      raw = new URL(input).pathname;
+    } catch (_error) {
+      return null;
+    }
+  }
+
+  try {
+    raw = decodeURIComponent(raw.split('?')[0]);
+  } catch (_error) {
+    return null;
+  }
+
+  raw = raw.replace(/^\/+/, '');
+  return raw.replace(/^storage\/v1\/object\/(?:sign\/)?[^/]+\//, '');
+}
+
+function normalizeDurableObjectPath(uploadPath, userId) {
+  const prefix = getUserUploadPrefix(userId);
+  if (!prefix) return null;
+
+  const raw = extractObjectPath(uploadPath);
+  if (!raw) return null;
+
+  const normalized = path.posix.normalize(raw).replace(/^\/+/, '');
+  if (normalized.startsWith('..') || !normalized.startsWith(prefix)) return null;
+
+  const filename = path.posix.basename(normalized);
+  if (!filename || filename.startsWith('.') || filename.includes('..')) return null;
+
+  const expectedPath = `${prefix}${filename}`;
+  return normalized === expectedPath ? expectedPath : null;
+}
+
+function normalizeObjectPathForRequest(uploadPath, userId) {
+  return process.env.VERCEL
+    ? normalizeDurableObjectPath(uploadPath, userId)
+    : normalizeLocalObjectPath(uploadPath);
 }
 
 export async function handleUpload(req, res) {
@@ -77,7 +129,13 @@ export async function handleUpload(req, res) {
       });
     }
 
-    const objectPath = `uploads/${path.basename(req.file.filename)}`;
+    const prefix = getUserUploadPrefix(req.userId);
+    if (!prefix) {
+      await cleanupTempFile(req.file.path);
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const objectPath = `${prefix}${path.basename(req.file.filename)}`;
     try {
       const uploaded = await uploadToDurableStorage({
         localFilePath: req.file.path,
@@ -113,7 +171,7 @@ export async function handleUpload(req, res) {
 }
 
 export async function handleSignedUploadUrl(req, res) {
-  const objectPath = normalizeObjectPath(req.query.path);
+  const objectPath = normalizeObjectPathForRequest(req.query.path, req.userId);
   if (!objectPath) {
     return res.status(400).json({ error: 'Invalid upload path' });
   }
@@ -138,7 +196,7 @@ export async function handleSignedUploadUrl(req, res) {
 }
 
 export async function handleDeleteUpload(req, res) {
-  const objectPath = normalizeObjectPath(req.query.path || req.body?.path);
+  const objectPath = normalizeObjectPathForRequest(req.query.path || req.body?.path, req.userId);
   if (!objectPath) {
     return res.status(400).json({ error: 'Invalid upload path' });
   }

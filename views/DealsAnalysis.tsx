@@ -91,12 +91,12 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 pb-32">
-      <div className="bg-white p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
+    <div className="h-full flex flex-col estate-surface pb-32">
+      <div className="glass p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <button
             onClick={onBack}
-            className="p-2 -ml-2 text-gray-500 hover:bg-gray-100 rounded-full"
+            className="p-2 -ml-2 text-estate-navy hover:bg-[#eef0ed] rounded-full"
           >
             <ArrowLeft size={20} />
           </button>
@@ -109,11 +109,11 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
             </span>
           </div>
         </div>
-        <LineChart size={22} className="text-brand-600" />
+        <LineChart size={22} className="text-estate-navy" />
       </div>
 
       <div className="p-4 flex-1 overflow-y-auto no-scrollbar space-y-4">
-        <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm space-y-3">
+        <div className="estate-panel p-4 rounded-lg space-y-3">
           <h2 className="text-sm font-bold text-gray-800 mb-1">New Deal</h2>
           <input
             className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
@@ -221,7 +221,7 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
           <button
             onClick={handleCreate}
             disabled={creating || !name.trim() || !purchasePrice || !equityAmount}
-            className="w-full py-2.5 mt-1 rounded-lg bg-brand-600 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full py-2.5 mt-1 rounded-lg bg-estate-navy text-[#fbf3df] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm shadow-estate-navy/20"
           >
             {creating ? <Loader2 size={16} className="animate-spin" /> : <LineChart size={16} />}
             <span>Analyze Deal</span>
@@ -241,7 +241,7 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
             deals.map(({ deal, metrics }) => (
               <div
                 key={deal.id}
-                className="bg-white p-3 rounded-xl border border-gray-100 shadow-sm flex justify-between items-center"
+                className="estate-panel p-3 rounded-lg flex justify-between items-center"
               >
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-gray-900 truncate">
@@ -275,4 +275,3 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
     </div>
   );
 };
-

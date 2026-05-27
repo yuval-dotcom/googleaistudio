@@ -204,10 +204,10 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#f4eadb]">
-      <div className="bg-[#16110d] text-[#fff8ec] p-4 pt-[calc(1rem+env(safe-area-inset-top))] border-b border-[#5d4527] sticky top-0 z-10 flex items-center justify-between">
+    <div className="h-full flex flex-col estate-surface">
+      <div className="bg-estate-panel/95 text-estate-ink p-4 pt-[calc(1rem+env(safe-area-inset-top))] border-b border-[#ded6c8] sticky top-0 z-10 flex items-center justify-between glass">
         <div className="flex items-center gap-2">
-          <button onClick={onCancel} className="p-2 -ml-2 text-[#d8bc83] hover:bg-[#241c14] rounded-full"><ArrowLeft size={20} /></button>
+          <button onClick={onCancel} className="p-2 -ml-2 text-estate-navy hover:bg-[#f3ead8] rounded-full"><ArrowLeft size={20} /></button>
           <h1 className="font-bold text-lg">{property ? t('edit_property', lang) : t('add_property', lang)}</h1>
         </div>
         <div className="flex items-center gap-2">
@@ -221,7 +221,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               <span>{lang === 'he' ? 'מחיקה' : 'Delete'}</span>
             </button>
           )}
-          <button onClick={handleSave} disabled={isSaving || isDeleting} className="bg-[#b88a44] text-[#16110d] px-6 py-2 rounded-full text-sm font-black flex items-center gap-2 shadow-sm active:scale-95 disabled:opacity-50">
+          <button onClick={handleSave} disabled={isSaving || isDeleting} className="bg-estate-navy text-[#fbf3df] px-6 py-2 rounded-full text-sm font-black flex items-center gap-2 shadow-sm shadow-estate-navy/20 active:scale-95 disabled:opacity-50">
           {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
           <span>{t('save', lang)}</span>
           </button>
@@ -230,19 +230,19 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
 
       <div className="flex-1 overflow-y-auto p-4 pb-[calc(2rem+env(safe-area-inset-bottom))] space-y-6 no-scrollbar">
         {errors.length > 0 && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex gap-3"><AlertTriangle className="text-red-500 shrink-0" size={20} /><div className="text-xs text-red-600 font-bold">{errors.join(', ')}</div></div>
+          <div className="bg-red-50 border border-red-200 rounded-lg p-4 flex gap-3"><AlertTriangle className="text-red-500 shrink-0" size={20} /><div className="text-xs text-red-600 font-bold">{errors.join(', ')}</div></div>
         )}
 
         {/* BASIC INFO */}
-        <section className="bg-[#fffaf3] p-5 rounded-[24px] shadow-sm border border-[#dfcbb0] space-y-4">
-          <h3 className="font-black text-[10px] text-stone-500 uppercase tracking-widest border-b border-[#eadfce] pb-2">General Info</h3>
+        <section className="estate-panel p-5 rounded-lg space-y-4">
+          <h3 className="font-black text-[10px] text-estate-muted uppercase border-b border-[#e6ddcf] pb-2">General Info</h3>
           <div className="space-y-3">
-            <input value={address} onChange={e => setAddress(e.target.value)} className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-medium" placeholder={t('address', lang)} />
-            
+            <input value={address} onChange={e => setAddress(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-medium" placeholder={t('address', lang)} />
+
             <div className="flex flex-col gap-2">
-               <label className="text-[9px] font-black text-stone-500 uppercase tracking-widest">{t('holding_company', lang)}</label>
-               <div className="flex items-center gap-2 bg-[#f8f1e8] p-1 rounded-lg border border-[#eadfce]">
-                  <Briefcase size={16} className="text-stone-400 ml-2" />
+               <label className="text-[9px] font-black text-estate-muted uppercase">{t('holding_company', lang)}</label>
+               <div className="flex items-center gap-2 estate-input p-1 rounded-lg">
+                  <Briefcase size={16} className="text-estate-muted ml-2" />
                   {availableCompanies.length > 0 ? (
                     <select 
                       value={holdingCompany} 
@@ -273,13 +273,13 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
                   setCurrency(nextCurrency);
                   setPurchaseExchangeRate(nextCurrency === 'NIS' ? '1' : '');
                 }}
-                className="p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-medium"
+                className="p-3 estate-input rounded-lg text-sm font-medium"
               >
                 <option value="USA">USA</option>
                 <option value="Israel">Israel</option>
                 <option value="Germany">Germany</option>
               </select>
-              <select value={type} onChange={e => setType(e.target.value as PropertyType)} className="p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-medium">
+              <select value={type} onChange={e => setType(e.target.value as PropertyType)} className="p-3 estate-input rounded-lg text-sm font-medium">
                 <option value="Residential">Residential</option><option value="Commercial">Commercial</option><option value="Shop">Shop</option>
               </select>
             </div>
@@ -287,48 +287,48 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
         </section>
 
         {/* OWNERSHIP & PARTNERS */}
-        <section className="bg-[#fffaf3] p-5 rounded-[24px] shadow-sm border border-[#dfcbb0] space-y-4">
-          <div className="flex justify-between items-center border-b border-[#eadfce] pb-2">
-            <h3 className="font-black text-[10px] text-stone-500 uppercase tracking-widest flex items-center gap-2"><Users size={14} /> {t('partners', lang)}</h3>
-            <button onClick={addPartner} className="text-brand-600 text-[10px] font-black uppercase tracking-widest bg-brand-50 px-2 py-1 rounded-md">+ Add Partner</button>
+        <section className="estate-panel p-5 rounded-lg space-y-4">
+          <div className="flex justify-between items-center border-b border-[#e6ddcf] pb-2">
+            <h3 className="font-black text-[10px] text-estate-muted uppercase flex items-center gap-2"><Users size={14} /> {t('partners', lang)}</h3>
+            <button onClick={addPartner} className="text-estate-navy text-[10px] font-black uppercase bg-[#eef0ed] px-2 py-1 rounded-md">+ Add Partner</button>
           </div>
           
           <div className="space-y-3">
              {/* My Share */}
-             <div className="flex items-center gap-3 p-3 bg-brand-50 rounded-lg border border-brand-100">
-                <div className="w-8 h-8 bg-brand-600 text-white rounded-lg flex items-center justify-center font-black text-xs">ME</div>
+             <div className="flex items-center gap-3 p-3 bg-[#f6f0e4] rounded-lg border border-[#dcc8a5]">
+                <div className="w-8 h-8 bg-estate-navy text-[#fbf3df] rounded-lg flex items-center justify-center font-black text-xs">ME</div>
                 <div className="flex-1">
-                   <p className="text-[10px] font-black text-brand-700 uppercase tracking-widest">My Effective Share</p>
-                   {holdingCompany && <p className="text-[8px] text-brand-400 font-bold">Via {holdingCompany}</p>}
+                   <p className="text-[10px] font-black text-brand-700 uppercase">My Effective Share</p>
+                   {holdingCompany && <p className="text-[8px] text-estate-muted font-bold">Via {holdingCompany}</p>}
                 </div>
                 <div className="relative w-24">
                   <input 
                     type="number" 
                     value={myPercentage} 
                     onChange={e => setMyPercentage(parseFloat(e.target.value) || 0)}
-                    className="w-full bg-white p-2 rounded-md border border-brand-200 text-sm font-black text-center"
+                    className="w-full bg-estate-panel p-2 rounded-md border border-[#dcc8a5] text-sm font-black text-center"
                   />
-                  <span className="absolute right-2 top-2 text-[10px] font-black text-brand-300">%</span>
+                  <span className="absolute right-2 top-2 text-[10px] font-black text-brand-600">%</span>
                 </div>
              </div>
 
              {/* Partner list */}
              {partners.map((p, idx) => (
-                <div key={idx} className="flex items-center gap-2 p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce]">
+                <div key={idx} className="flex items-center gap-2 p-3 bg-[#fbf8f1] rounded-lg border border-[#e6ddcf]">
                   <input 
                     placeholder="Partner Name" 
                     value={p.name} 
                     onChange={e => setPartners(partners.map((item, i) => i === idx ? {...item, name: e.target.value} : item))}
-                    className="flex-1 bg-[#fffaf3] p-2 rounded-md border border-[#eadfce] text-xs font-medium"
+                    className="flex-1 bg-estate-panel p-2 rounded-md border border-[#e6ddcf] text-xs font-medium"
                   />
                   <div className="relative w-20">
                     <input 
                       type="number" 
                       value={p.percentage || ''} 
                       onChange={e => setPartners(partners.map((item, i) => i === idx ? {...item, percentage: parseFloat(e.target.value) || 0} : item))}
-                      className="w-full bg-[#fffaf3] p-2 rounded-md border border-[#eadfce] text-xs font-bold text-center"
+                      className="w-full bg-estate-panel p-2 rounded-md border border-[#e6ddcf] text-xs font-bold text-center"
                     />
-                    <span className="absolute right-2 top-2 text-[10px] text-gray-300 font-bold">%</span>
+                    <span className="absolute right-2 top-2 text-[10px] text-[#b6aa99] font-bold">%</span>
                   </div>
                   <button onClick={() => removePartner(idx)} className="text-red-400 p-1 active:scale-90 transition-transform"><Trash2 size={14} /></button>
                 </div>
@@ -337,10 +337,10 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
         </section>
 
         {/* FINANCIALS */}
-        <section className="bg-[#fffaf3] p-5 rounded-[24px] shadow-sm border border-[#dfcbb0] space-y-4">
-          <h3 className="font-black text-[10px] text-stone-500 uppercase tracking-widest border-b border-[#eadfce] pb-2 flex items-center gap-2"><Landmark size={14} /> {t('financials', lang)}</h3>
+        <section className="estate-panel p-5 rounded-lg space-y-4">
+          <h3 className="font-black text-[10px] text-estate-muted uppercase border-b border-[#e6ddcf] pb-2 flex items-center gap-2"><Landmark size={14} /> {t('financials', lang)}</h3>
           <div>
-            <label className="text-[9px] font-black text-stone-500 uppercase mb-1 block">{lang === 'he' ? 'מטבע מקומי' : 'Local Currency'}</label>
+            <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{lang === 'he' ? 'מטבע מקומי' : 'Local Currency'}</label>
             <select
               value={currency}
               onChange={(e) => {
@@ -348,7 +348,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
                 setCurrency(nextCurrency);
                 setPurchaseExchangeRate(nextCurrency === 'NIS' ? '1' : '');
               }}
-              className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-bold"
+              className="w-full p-3 estate-input rounded-lg text-sm font-bold"
             >
               <option value="NIS">₪ NIS</option>
               <option value="USD">$ USD</option>
@@ -357,16 +357,16 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-[9px] font-black text-stone-500 uppercase mb-1 block">{lang === 'he' ? 'מחיר קנייה' : 'Purchase Price'} ({currency})</label>
-              <input type="number" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-bold" />
+              <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{lang === 'he' ? 'מחיר קנייה' : 'Purchase Price'} ({currency})</label>
+              <input type="number" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-bold" />
             </div>
             <div>
-              <label className="text-[9px] font-black text-stone-500 uppercase mb-1 block">{lang === 'he' ? 'שווי נוכחי' : 'Current Value'} ({currency})</label>
-              <input type="number" value={marketValue} onChange={e => setMarketValue(e.target.value)} className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-bold" />
+              <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{lang === 'he' ? 'שווי נוכחי' : 'Current Value'} ({currency})</label>
+              <input type="number" value={marketValue} onChange={e => setMarketValue(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-bold" />
             </div>
           </div>
           <div>
-            <label className="text-[9px] font-black text-stone-500 uppercase mb-1 block">
+            <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">
               {lang === 'he' ? 'שער רכישה' : 'Purchase FX Rate'} ({lang === 'he' ? `ש"ח לכל ${currency}` : `NIS per ${currency}`})
             </label>
             <input
@@ -374,11 +374,11 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               step="0.0001"
               value={purchaseExchangeRate}
               onChange={e => setPurchaseExchangeRate(e.target.value)}
-              className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-bold"
+              className="w-full p-3 estate-input rounded-lg text-sm font-bold"
               placeholder={currency === 'NIS' ? '1' : `Current rate: ${currencyService.getRates()[currency]}`}
             />
           </div>
-          <div className="bg-[#fff2dc] border border-[#e3c9a7] rounded-xl p-3">
+          <div className="bg-[#fff8ed] border border-[#dcc8a5] rounded-lg p-3">
             <label className="text-[9px] font-black text-brand-700 uppercase mb-1 block">
               {lang === 'he' ? 'מחיר קנייה בשקלים ביום הרכישה' : 'Purchase Price in NIS at Purchase Date'}
             </label>
@@ -386,7 +386,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               type="number"
               value={purchasePriceNIS}
               onChange={e => setPurchasePriceNIS(e.target.value)}
-              className="w-full p-3 bg-[#fffaf3] rounded-lg border border-[#e3c9a7] text-sm font-bold"
+              className="w-full p-3 bg-estate-panel rounded-lg border border-[#dcc8a5] text-sm font-bold"
               placeholder="Example: 850000"
             />
             {currency !== 'NIS' && purchasePrice && purchasePriceNIS && (
@@ -396,7 +396,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               </p>
             )}
             {currency !== 'NIS' && historicalValueFromRate && (
-              <p className="mt-1 text-[10px] font-bold text-stone-500">
+              <p className="mt-1 text-[10px] font-bold text-estate-muted">
                 {lang === 'he' ? 'בסיס שקלי לפי שער הרכישה: ' : 'NIS basis from purchase rate: '}
                 {currencyService.format(historicalValueFromRate, 'NIS')}
               </p>
@@ -404,50 +404,50 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
           </div>
           <div className="grid grid-cols-2 gap-4 pt-2">
              <div>
-               <label className="text-[9px] font-black text-stone-500 uppercase mb-1 block">{t('bank_name', lang)}</label>
-               <input value={bankName} onChange={e => setBankName(e.target.value)} className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-medium" placeholder="Bank Name" />
+               <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{t('bank_name', lang)}</label>
+               <input value={bankName} onChange={e => setBankName(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-medium" placeholder="Bank Name" />
              </div>
              <div>
-               <label className="text-[9px] font-black text-stone-500 uppercase mb-1 block">{t('loan_balance', lang)}</label>
-               <input type="number" value={loanBalance} onChange={e => setLoanBalance(e.target.value)} className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-bold" />
+               <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{t('loan_balance', lang)}</label>
+               <input type="number" value={loanBalance} onChange={e => setLoanBalance(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-bold" />
              </div>
           </div>
         </section>
 
         {/* LEASE / UNITS */}
-        <section className="bg-[#fffaf3] p-5 rounded-[24px] shadow-sm border border-[#dfcbb0] space-y-4">
-            <div className="flex justify-between items-center border-b border-[#eadfce] pb-2">
-              <h3 className="font-black text-[10px] text-stone-500 uppercase tracking-widest flex items-center gap-2"><Layers size={14} /> {t('lease_info', lang)}</h3>
+        <section className="estate-panel p-5 rounded-lg space-y-4">
+            <div className="flex justify-between items-center border-b border-[#e6ddcf] pb-2">
+              <h3 className="font-black text-[10px] text-estate-muted uppercase flex items-center gap-2"><Layers size={14} /> {t('lease_info', lang)}</h3>
               {type !== 'Residential' && (
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <span className="text-[9px] font-black text-brand-600 uppercase tracking-widest">Multi-Unit?</span>
+                  <span className="text-[9px] font-black text-brand-700 uppercase">Multi-Unit?</span>
                   <input type="checkbox" checked={isSplit} onChange={e => setIsSplit(e.target.checked)} className="w-4 h-4 accent-brand-600" />
                 </label>
               )}
             </div>
             {!isSplit ? (
               <div className="space-y-3">
-                 <input value={lease.tenantName} onChange={e => setLease({...lease, tenantName: e.target.value})} placeholder={t('tenant', lang)} className="w-full p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-medium" />
+                 <input value={lease.tenantName} onChange={e => setLease({...lease, tenantName: e.target.value})} placeholder={t('tenant', lang)} className="w-full p-3 estate-input rounded-lg text-sm font-medium" />
                  <div className="grid grid-cols-2 gap-4">
-                    <input type="number" value={lease.monthlyRent || ''} onChange={e => setLease({...lease, monthlyRent: parseFloat(e.target.value) || 0})} placeholder={t('monthly_rent', lang)} className="p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-sm font-bold" />
-                    <input type="date" value={lease.expirationDate.split('T')[0]} onChange={e => setLease({...lease, expirationDate: new Date(e.target.value).toISOString()})} className="p-3 bg-[#f8f1e8] rounded-lg border border-[#eadfce] text-xs font-bold" />
+                    <input type="number" value={lease.monthlyRent || ''} onChange={e => setLease({...lease, monthlyRent: parseFloat(e.target.value) || 0})} placeholder={t('monthly_rent', lang)} className="p-3 estate-input rounded-lg text-sm font-bold" />
+                    <input type="date" value={lease.expirationDate.split('T')[0]} onChange={e => setLease({...lease, expirationDate: new Date(e.target.value).toISOString()})} className="p-3 estate-input rounded-lg text-xs font-bold" />
                  </div>
               </div>
             ) : (
               <div className="space-y-4">
                 {units.map((unit, idx) => (
-                  <div key={unit.id} className="p-4 bg-[#f8f1e8] rounded-xl border border-[#eadfce] space-y-3 shadow-sm">
+                  <div key={unit.id} className="p-4 bg-[#fbf8f1] rounded-lg border border-[#e6ddcf] space-y-3 shadow-sm">
                      <div className="flex justify-between items-center">
-                        <input value={unit.name} onChange={e => setUnits(units.map(u => u.id === unit.id ? {...u, name: e.target.value} : u))} className="bg-transparent font-black text-xs outline-none text-gray-800" placeholder="Unit Name" />
+                        <input value={unit.name} onChange={e => setUnits(units.map(u => u.id === unit.id ? {...u, name: e.target.value} : u))} className="bg-transparent font-black text-xs outline-none text-estate-ink" placeholder="Unit Name" />
                         <button onClick={() => setUnits(units.filter(u => u.id !== unit.id))} className="text-red-400 p-1 hover:bg-red-50 rounded"><Trash2 size={14} /></button>
                      </div>
                      <div className="grid grid-cols-2 gap-3">
-                        <input value={unit.lease?.tenantName || ''} onChange={e => setUnits(units.map(u => u.id === unit.id ? {...u, lease: {...u.lease!, tenantName: e.target.value}} : u))} placeholder="Tenant" className="p-2.5 bg-[#fffaf3] rounded-md border border-[#eadfce] text-[10px] font-medium" />
-                        <input type="number" value={unit.lease?.monthlyRent || ''} onChange={e => setUnits(units.map(u => u.id === unit.id ? {...u, lease: {...u.lease!, monthlyRent: parseFloat(e.target.value) || 0}} : u))} placeholder="Rent" className="p-2.5 bg-[#fffaf3] rounded-md border border-[#eadfce] text-[10px] font-bold" />
+                        <input value={unit.lease?.tenantName || ''} onChange={e => setUnits(units.map(u => u.id === unit.id ? {...u, lease: {...u.lease!, tenantName: e.target.value}} : u))} placeholder="Tenant" className="p-2.5 bg-estate-panel rounded-md border border-[#e6ddcf] text-[10px] font-medium" />
+                        <input type="number" value={unit.lease?.monthlyRent || ''} onChange={e => setUnits(units.map(u => u.id === unit.id ? {...u, lease: {...u.lease!, monthlyRent: parseFloat(e.target.value) || 0}} : u))} placeholder="Rent" className="p-2.5 bg-estate-panel rounded-md border border-[#e6ddcf] text-[10px] font-bold" />
                      </div>
                   </div>
                 ))}
-                <button onClick={() => setUnits([...units, {id: Date.now().toString(), name: `Unit ${units.length + 1}`, lease: {tenantName: '', monthlyRent: 0, expirationDate: new Date().toISOString()}}])} className="w-full py-4 border-2 border-dashed border-[#e3c9a7] rounded-xl text-[10px] font-black text-stone-500 uppercase tracking-widest hover:border-brand-200 hover:text-brand-500 transition-colors">+ Add New Unit</button>
+                <button onClick={() => setUnits([...units, {id: Date.now().toString(), name: `Unit ${units.length + 1}`, lease: {tenantName: '', monthlyRent: 0, expirationDate: new Date().toISOString()}}])} className="w-full py-4 border-2 border-dashed border-[#dcc8a5] rounded-lg text-[10px] font-black text-estate-muted uppercase hover:border-brand-200 hover:text-brand-600 transition-colors">+ Add New Unit</button>
               </div>
             )}
         </section>

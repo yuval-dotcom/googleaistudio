@@ -32,6 +32,14 @@ interface DashboardScopeOption {
   partner?: Partner;
 }
 
+function getCompanyKey(value: string): string {
+  return value.trim().toLowerCase();
+}
+
+function getPropertyCompanyName(property: Property): string {
+  return property.holdingCompany?.trim() || '';
+}
+
 function getCountryCurrency(country: string, fallback: CurrencyCode): CurrencyCode {
   const normalized = normalizeCountry(country);
   if (normalized === 'Israel') return 'NIS';
@@ -63,13 +71,63 @@ function getAllPartners(properties: Property[]): Partner[] {
   return Array.from(map.values()).sort((a, b) => getPartnerLabel(a).localeCompare(getPartnerLabel(b)));
 }
 
+function getCompanyScopeOptions(properties: Property[], companies: Company[]): DashboardScopeOption[] {
+  const seen = new Set<string>();
+  const options: DashboardScopeOption[] = [];
+
+  companies
+    .filter((company) => company.userOwnership > 0)
+    .forEach((company) => {
+      const key = getCompanyKey(company.name || company.id);
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      options.push({
+        key: `company:${company.id}`,
+        label: company.name,
+        type: 'company',
+        company,
+      });
+    });
+
+  properties.forEach((property) => {
+    const companyName = getPropertyCompanyName(property);
+    const key = getCompanyKey(companyName);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    options.push({
+      key: `company:inferred:${key}`,
+      label: companyName,
+      type: 'company',
+      company: {
+        id: companyName,
+        name: companyName,
+        userOwnership: 100,
+      },
+    });
+  });
+
+  return options.sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function formatScopeOptionLabel(option: DashboardScopeOption, lang: Language): string {
+  if (option.type === 'company') {
+    return `${lang === 'he' ? 'חברה' : 'Company'}: ${option.label}`;
+  }
+  if (option.type === 'partner') {
+    return `${lang === 'he' ? 'שותף' : 'Partner'}: ${option.label}`;
+  }
+  return option.label;
+}
+
 function getScopeShare(property: Property, option: DashboardScopeOption): number {
   if (option.type === 'all') return 100;
   if (option.type === 'company') {
     if (!option.company) return 0;
+    const propertyCompanyName = getPropertyCompanyName(property);
     const companyMatches =
       property.holdingCompany === option.company.id ||
-      property.holdingCompany === option.company.name;
+      property.holdingCompany === option.company.name ||
+      getCompanyKey(propertyCompanyName) === getCompanyKey(option.company.name);
     const companyAssetShare =
       property.partners?.find((partner) => isCompanyPartner(partner, option.company!))?.percentage ??
       (companyMatches ? 100 : 0);
@@ -94,16 +152,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
 
   const scopeOptions = useMemo<DashboardScopeOption[]>(() => {
     const options: DashboardScopeOption[] = [{ key: 'mine', label: 'My portfolio', type: 'mine' }];
-    companies
-      .filter((company) => company.userOwnership > 0)
-      .forEach((company) => {
-        options.push({
-          key: `company:${company.id}`,
-          label: company.name,
-          type: 'company',
-          company,
-        });
-      });
+    options.push(...getCompanyScopeOptions(properties, companies));
     options.push({ key: 'all', label: 'All partners', type: 'all' });
     partnerOptions.forEach((partner) => {
       options.push({
@@ -114,7 +163,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
       });
     });
     return options;
-  }, [companies, partnerOptions]);
+  }, [companies, partnerOptions, properties]);
 
   const selectedScope = useMemo(() => {
     return scopeOptions.find((option) => option.key === scopeKey) ?? scopeOptions[0];
@@ -298,10 +347,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
     }
   };
 
-  const COLORS = ['#a45f24', '#6f7d3c', '#b68a35', '#9f4a3a', '#4f6f65'];
+  const COLORS = ['#1f2a44', '#b99150', '#68745d', '#9b5744', '#7b8c99'];
 
   return (
-    <div className="min-h-full animate-fade-in bg-[#16110d] pb-32">
+    <div className="min-h-full animate-fade-in estate-surface pb-32">
       {showAiGate && (
         <AiPrivacyGate
           lang={lang}
@@ -313,24 +362,24 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
           onCancel={() => setShowAiGate(false)}
         />
       )}
-      <section className="px-4 pt-5 pb-7 text-[#fff8ec]">
+      <section className="px-4 pt-5 pb-6 text-estate-ink">
         <header className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[9px] font-black uppercase tracking-[0.28em] text-[#c8a96b]">Real Estate Manager</p>
-            <h1 className="mt-1 text-2xl font-black text-[#fff8ec]">{t('dashboard', lang)}</h1>
-            <p className="text-[11px] font-bold text-[#b9ad9d]">{selectedScope.label}</p>
+            <p className="text-[9px] font-black uppercase text-brand-600">Real Estate Manager</p>
+            <h1 className="mt-1 text-2xl font-black text-estate-ink">{t('dashboard', lang)}</h1>
+            <p className="text-[11px] font-bold text-estate-muted">{selectedScope.label}</p>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setLang(lang === 'en' ? 'he' : 'en')}
-              className="h-10 w-10 rounded-full border border-[#6f5834] bg-[#241c14] text-sm shadow-sm"
+              className="h-10 w-10 rounded-full border border-[#ded6c8] bg-estate-panel text-sm shadow-sm"
               aria-label="Language"
             >
               {lang === 'en' ? '🇮🇱' : '🇺🇸'}
             </button>
             <button
               onClick={() => setView(ViewState.SETTINGS)}
-              className="h-10 w-10 rounded-full border border-[#6f5834] bg-[#241c14] text-[#d7c199] shadow-sm"
+              className="h-10 w-10 rounded-full border border-[#ded6c8] bg-estate-panel text-estate-navy shadow-sm"
               aria-label="Settings"
             >
               <Settings size={18} className="mx-auto" />
@@ -338,19 +387,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
           </div>
         </header>
 
-        <div className="mt-5 overflow-hidden rounded-[28px] border border-[#5d4527] bg-[#211810] shadow-2xl">
-          <div className="border-b border-[#44321f] px-5 py-4">
+        <div className="mt-5 overflow-hidden rounded-lg border border-[#d8ccba] bg-estate-panel shadow-[0_24px_58px_rgba(23,32,51,0.12)]">
+          <div className="h-1 bg-gradient-to-r from-estate-navy via-brand-500 to-estate-sage" />
+          <div className="border-b border-[#e6ddcf] px-5 py-4">
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-[9px] font-black uppercase tracking-[0.24em] text-[#c8a96b]">
+                <p className="text-[9px] font-black uppercase text-brand-600">
                   Portfolio Value
                 </p>
-                <p className="mt-1 truncate text-xs font-bold text-[#b9ad9d]">{selectedScope.label}</p>
+                <p className="mt-1 truncate text-xs font-bold text-estate-muted">{selectedScope.label}</p>
               </div>
               <select
                 value={globalCurrency}
                 onChange={(e) => setGlobalCurrency(e.target.value as CurrencyCode)}
-                className="h-10 rounded-full border border-[#725739] bg-[#16110d] px-3 text-[10px] font-black uppercase tracking-widest text-[#f5dfb7] outline-none"
+                className="h-10 rounded-full border border-[#d8ccba] bg-[#f9f4ea] px-3 text-[10px] font-black uppercase text-estate-ink outline-none"
                 aria-label="Global currency"
               >
                 <option value="NIS">₪ NIS</option>
@@ -358,60 +408,60 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                 <option value="EUR">€ EUR</option>
               </select>
             </div>
-            <div className="mt-4 text-4xl font-black tracking-tight text-[#fff8ec]">
+            <div className="mt-4 text-4xl font-black text-estate-ink">
               {currencyService.format(totalScopedAssetValue, globalCurrency)}
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#b9ad9d]">
+              <p className="text-[10px] font-bold uppercase text-estate-muted">
                 Net equity {currencyService.format(totalMyEquity, globalCurrency)}
               </p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#b9ad9d]">
+              <p className="text-[10px] font-bold uppercase text-estate-muted">
                 Debt {currencyService.format(totalScopedDebt, globalCurrency)}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-3 divide-x divide-[#44321f]">
+          <div className="grid grid-cols-3 divide-x divide-[#e6ddcf] bg-[#fbf8f1]">
             <div className="px-4 py-4">
-              <Building2 size={17} className="mb-2 text-[#c8a96b]" />
-              <p className="text-[9px] font-black uppercase tracking-widest text-[#8d8071]">{t('properties', lang)}</p>
-              <p className="mt-1 text-lg font-black text-[#fff8ec]">{scopedProperties.length}</p>
+              <Building2 size={17} className="mb-2 text-estate-navy" />
+              <p className="text-[9px] font-black uppercase text-estate-muted">{t('properties', lang)}</p>
+              <p className="mt-1 text-lg font-black text-estate-ink">{scopedProperties.length}</p>
             </div>
             <div className="px-4 py-4">
-              <Wallet size={17} className="mb-2 text-[#7d9a7a]" />
-              <p className="text-[9px] font-black uppercase tracking-widest text-[#8d8071]">Cash Flow</p>
-              <p className="mt-1 text-lg font-black text-[#fff8ec]">{currencyService.format(monthlyCashFlow, globalCurrency)}</p>
+              <Wallet size={17} className="mb-2 text-brand-600" />
+              <p className="text-[9px] font-black uppercase text-estate-muted">Cash Flow</p>
+              <p className="mt-1 text-lg font-black text-estate-ink">{currencyService.format(monthlyCashFlow, globalCurrency)}</p>
             </div>
             <div className="px-4 py-4">
-              <Globe size={17} className="mb-2 text-[#9eb7b1]" />
-              <p className="text-[9px] font-black uppercase tracking-widest text-[#8d8071]">Markets</p>
-              <p className="mt-1 text-lg font-black text-[#fff8ec]">{countryCount}</p>
+              <Globe size={17} className="mb-2 text-estate-sage" />
+              <p className="text-[9px] font-black uppercase text-estate-muted">Markets</p>
+              <p className="mt-1 text-lg font-black text-estate-ink">{countryCount}</p>
             </div>
           </div>
         </div>
       </section>
 
-      <section className="-mt-3 space-y-5 rounded-t-[30px] bg-[#f4eadb] px-4 pt-5">
-        <div className="rounded-[22px] border border-[#dfcbb0] bg-[#fffaf3] p-4 shadow-sm">
+      <section className="space-y-5 px-4 pt-1">
+        <div className="estate-panel rounded-lg p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#241c14] text-[#d8bc83]">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef0ed] text-estate-navy">
                 <SlidersHorizontal size={17} />
               </div>
               <div>
-                <p className="text-[9px] font-black uppercase tracking-[0.22em] text-[#9b7b4b]">Portfolio View</p>
-                <p className="max-w-[160px] truncate text-xs font-black text-[#211810]">{selectedScope.label}</p>
+                <p className="text-[9px] font-black uppercase text-brand-600">Portfolio View</p>
+                <p className="max-w-[160px] truncate text-xs font-black text-estate-ink">{selectedScope.label}</p>
               </div>
             </div>
             <select
               value={selectedScope.key}
               onChange={(e) => setScopeKey(e.target.value)}
-              className="h-11 max-w-[168px] rounded-full border border-[#dfcbb0] bg-[#f8f0e4] px-3 text-[11px] font-bold text-[#2a2118] outline-none"
+              className="h-11 max-w-[168px] rounded-full border border-[#d8ccba] bg-[#f9f4ea] px-3 text-[11px] font-bold text-estate-ink outline-none"
               aria-label="Portfolio view"
             >
               {scopeOptions.map((option) => (
                 <option key={option.key} value={option.key}>
-                  {option.type === 'company' ? `Company: ${option.label}` : option.type === 'partner' ? `Partner: ${option.label}` : option.label}
+                  {formatScopeOptionLabel(option, lang)}
                 </option>
               ))}
             </select>
@@ -421,106 +471,106 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
         {expiringLeases.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.22em] text-[#8a3027]">Lease Expiries</h3>
-              {nextLease && <span className="text-[10px] font-bold text-[#8a3027]">{nextLease.daysRemaining} days</span>}
+              <h3 className="text-[10px] font-black uppercase text-estate-clay">Lease Expiries</h3>
+              {nextLease && <span className="text-[10px] font-bold text-[#8a3d31]">{nextLease.daysRemaining} days</span>}
             </div>
             {expiringLeases.slice(0, 2).map((lease, idx) => (
-              <div key={idx} className="flex items-center justify-between gap-3 rounded-2xl border border-[#e6c8bc] bg-[#fff7f2] p-4 shadow-sm">
+              <div key={idx} className="flex items-center justify-between gap-3 rounded-lg border border-[#e7c7b9] bg-[#fff8f3] p-4 shadow-sm">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#3b211d] text-[#f2c0a9]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#f0d1c5] text-estate-clay">
                     <Calendar size={18} />
                   </div>
                   <div className="min-w-0">
-                    <h4 className="truncate text-xs font-black text-[#2a1714]">{lease.address}</h4>
-                    <p className="text-[10px] font-bold text-[#8a3027]">
+                    <h4 className="truncate text-xs font-black text-estate-ink">{lease.address}</h4>
+                    <p className="text-[10px] font-bold text-[#8a3d31]">
                       {lease.unitName ? `${lease.unitName} • ` : ''}Ends in {lease.daysRemaining} days
                     </p>
                   </div>
                 </div>
-                <p className="shrink-0 text-[10px] font-bold text-[#5c5147]">{new Date(lease.expiryDate).toLocaleDateString()}</p>
+                <p className="shrink-0 text-[10px] font-bold text-estate-muted">{new Date(lease.expiryDate).toLocaleDateString()}</p>
               </div>
             ))}
           </div>
         )}
 
-        <div className="rounded-[22px] border border-[#dfcbb0] bg-[#fffaf3] p-4 shadow-sm">
+        <div className="estate-panel rounded-lg p-4">
           {!aiInsight && !isAnalyzing ? (
             <button onClick={handleGenerateInsight} className="flex w-full items-center justify-between group">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#2a2118] text-[#d8bc83] transition-transform group-hover:scale-105">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#eef0ed] text-estate-navy transition-transform group-hover:scale-105">
                   <Sparkles size={16} />
                 </div>
-                <span className="text-xs font-black text-[#2a2118]">{t('analyze_with_ai', lang)}</span>
+                <span className="text-xs font-black text-estate-ink">{t('analyze_with_ai', lang)}</span>
               </div>
-              <ArrowUpRight size={16} className="text-[#9b7b4b] transition-colors group-hover:text-[#2a2118]" />
+              <ArrowUpRight size={16} className="text-brand-600 transition-colors group-hover:text-estate-ink" />
             </button>
           ) : isAnalyzing ? (
             <div className="flex items-center gap-3 py-1">
-              <Loader2 size={16} className="animate-spin text-brand-500" />
-              <span className="text-xs text-brand-600 font-bold animate-pulse">{t('analyzing', lang)}</span>
+              <Loader2 size={16} className="animate-spin text-estate-navy" />
+              <span className="text-xs text-estate-navy font-bold animate-pulse">{t('analyzing', lang)}</span>
             </div>
           ) : (
             <div className="animate-fade-in">
               <div className="flex items-center justify-between mb-2">
                 <div className="flex items-center gap-1.5">
                   <Sparkles size={12} className="text-brand-500" />
-                  <span className="text-[10px] font-black text-brand-600 uppercase tracking-widest">{t('ai_analyst', lang)}</span>
+                  <span className="text-[10px] font-black text-brand-600 uppercase">{t('ai_analyst', lang)}</span>
                 </div>
-                <button onClick={handleGenerateInsight} className="p-1 hover:bg-amber-50 rounded-md transition-colors text-stone-400">
+                <button onClick={handleGenerateInsight} className="p-1 hover:bg-brand-50 rounded-md transition-colors text-estate-muted">
                   <RefreshCw size={12} />
                 </button>
               </div>
-              <p className="text-xs text-stone-700 leading-relaxed font-medium">{aiInsight}</p>
+              <p className="text-xs text-estate-muted leading-relaxed font-medium">{aiInsight}</p>
             </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between gap-4 rounded-[22px] border border-dashed border-[#d2b174] bg-[#fff2dc] p-4">
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-[#d8ccba] bg-estate-panel p-4 shadow-sm">
           <div>
-          <p className="text-[10px] text-brand-600 uppercase font-black tracking-widest mb-1">
+          <p className="text-[10px] text-brand-600 uppercase font-black mb-1">
             New Deal
           </p>
-          <p className="text-xs text-stone-700">
+          <p className="text-xs text-estate-muted">
             Analyze a new investment opportunity and see NOI, Cap Rate and Cash-on-Cash.
           </p>
         </div>
         <button
           onClick={() => setView(ViewState.DEALS)}
-          className="shrink-0 px-3 py-2 rounded-full bg-[#211810] text-[#f7e1b7] text-[11px] font-bold flex items-center gap-1 shadow-md active:scale-95"
+          className="shrink-0 px-3 py-2 rounded-full bg-estate-navy text-[#fbf3df] text-[11px] font-bold flex items-center gap-1 shadow-md shadow-estate-navy/20 active:scale-95"
         >
           <Sparkles size={14} /> <span>Analyze</span>
         </button>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
-          <div className="rounded-[22px] border border-[#dfcbb0] bg-[#fffaf3] p-4 shadow-sm">
+          <div className="estate-panel rounded-lg p-4">
            <div className="flex items-center gap-2 mb-3 w-full">
-             <Globe size={14} className="text-[#6f7d3c]" />
-             <h3 className="font-black text-[9px] text-stone-500 uppercase tracking-widest">{t('regions', lang)}</h3>
+             <Globe size={14} className="text-estate-sage" />
+             <h3 className="font-black text-[9px] text-estate-muted uppercase">{t('regions', lang)}</h3>
            </div>
            <div className="space-y-1 max-h-[140px] overflow-y-auto no-scrollbar mt-2">
              {countryData.map((item, i) => (
                <div key={item.name} className="flex items-center justify-between gap-1">
                  <div className="flex items-center gap-1.5 min-w-0">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                    <span className="text-[8px] font-bold text-stone-700 truncate">{item.name}</span>
+                    <span className="text-[8px] font-bold text-estate-ink truncate">{item.name}</span>
                  </div>
-                 <span className="text-[8px] font-black text-stone-500 shrink-0">{currencyService.format(currencyService.convert(item.value, item.currency, globalCurrency), globalCurrency)}</span>
+                 <span className="text-[8px] font-black text-estate-muted shrink-0">{currencyService.format(currencyService.convert(item.value, item.currency, globalCurrency), globalCurrency)}</span>
                </div>
              ))}
            </div>
           </div>
 
-          <div className="rounded-[22px] border border-[#dfcbb0] bg-[#fffaf3] p-4 shadow-sm flex flex-col min-h-[160px]">
+          <div className="estate-panel rounded-lg p-4 flex flex-col min-h-[160px]">
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2">
-            <Activity size={14} className="text-brand-600" />
-            <h3 className="font-black text-[9px] text-stone-500 uppercase tracking-widest">{t('performance', lang)}</h3>
+            <Activity size={14} className="text-estate-navy" />
+            <h3 className="font-black text-[9px] text-estate-muted uppercase">{t('performance', lang)}</h3>
             </div>
             <select
               value={performanceCountry}
               onChange={(e) => setPerformanceCountry(e.target.value)}
-              className="text-[9px] border border-[#eadfce] rounded-md px-1 py-0.5 text-stone-600 font-bold bg-[#fffaf3]"
+              className="text-[9px] border border-[#e6ddcf] rounded-md px-1 py-0.5 text-estate-muted font-bold bg-[#fffdf7]"
               aria-label="Performance country"
             >
               <option value="All">All</option>
@@ -532,25 +582,25 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
           <div className="flex-1 w-full mt-1">
              <ResponsiveContainer width="100%" height="100%">
                <BarChart data={performanceData} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
-                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 8, fontWeight: 'bold', fill: '#9ca3af' }} />
+                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 8, fontWeight: 'bold', fill: '#667085' }} />
                  <Tooltip 
                     cursor={{ fill: 'transparent' }}
                     contentStyle={{ borderRadius: '8px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)', fontSize: '10px', fontWeight: 'bold' }}
                     formatter={(val: number) => currencyService.format(val, performanceCurrency)}
                  />
-                 <Bar dataKey="income" fill="#6f7d3c" radius={[2, 2, 0, 0]} barSize={6} />
-                 <Bar dataKey="expense" fill="#9f4a3a" radius={[2, 2, 0, 0]} barSize={6} />
+                 <Bar dataKey="income" fill="#1f2a44" radius={[2, 2, 0, 0]} barSize={6} />
+                 <Bar dataKey="expense" fill="#9b5744" radius={[2, 2, 0, 0]} barSize={6} />
                </BarChart>
              </ResponsiveContainer>
           </div>
           <div className="flex justify-center gap-3 mt-1 pb-1">
              <div className="flex items-center gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#6f7d3c]" />
-                <span className="text-[8px] font-black uppercase text-stone-500">Inc</span>
+                <div className="w-1.5 h-1.5 rounded-full bg-[#1f2a44]" />
+                <span className="text-[8px] font-black uppercase text-estate-muted">Inc</span>
              </div>
              <div className="flex items-center gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#9f4a3a]" />
-                <span className="text-[8px] font-black uppercase text-stone-500">Exp</span>
+                <div className="w-1.5 h-1.5 rounded-full bg-[#9b5744]" />
+                <span className="text-[8px] font-black uppercase text-estate-muted">Exp</span>
              </div>
           </div>
           </div>

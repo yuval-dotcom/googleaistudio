@@ -23,7 +23,7 @@ export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
   return (
     <div
       dir={getDir(viewModel.lang)}
-      className="h-[100dvh] w-full max-w-[480px] mx-auto bg-[#16110d] shadow-2xl overflow-hidden relative flex flex-col font-sans"
+      className="h-[100dvh] w-full max-w-[520px] mx-auto bg-estate-paper shadow-2xl overflow-hidden relative flex flex-col font-sans"
     >
       <main className="flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         {viewModel.loading ? <AppLoading /> : renderRoute(viewModel)}
@@ -36,9 +36,9 @@ export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
 };
 
 const AppLoading = () => (
-  <div className="h-full flex flex-col items-center justify-center bg-brand-600 text-white">
+  <div className="h-full flex flex-col items-center justify-center bg-[#151a28] text-[#fbf3df]">
     <Loader2 className="animate-spin mb-4" size={32} />
-    <p className="text-xs font-black uppercase tracking-widest animate-pulse">Investor Pro</p>
+    <p className="text-xs font-black uppercase animate-pulse">Real Estate Manager</p>
   </div>
 );
 
@@ -157,16 +157,16 @@ function renderRoute(viewModel: AppViewModel) {
 }
 
 const DatabaseSetupError = ({ onRetry }: { onRetry: () => void }) => (
-  <div className="h-full flex flex-col items-center justify-center p-6 text-center">
-    <Database size={48} className="text-brand-600 mb-4" />
-    <h2 className="text-xl font-bold mb-2">Setup Required</h2>
-    <p className="text-xs text-gray-500 mb-4">
+  <div className="h-full flex flex-col items-center justify-center p-6 text-center estate-surface">
+    <Database size={48} className="text-brand-500 mb-4" />
+    <h2 className="text-xl font-bold mb-2 text-estate-ink">Setup Required</h2>
+    <p className="text-xs text-estate-muted mb-4">
       The database schema may be missing. Run{' '}
-      <code className="bg-gray-200 px-1 rounded">npx prisma migrate deploy</code> on the server, then retry.
+      <code className="bg-brand-50 px-1 rounded">npx prisma migrate deploy</code> on the server, then retry.
     </p>
     <button
       onClick={onRetry}
-      className="bg-brand-600 text-white px-8 py-3 rounded-full font-bold shadow-lg flex items-center gap-2"
+      className="bg-estate-navy text-[#fbf3df] px-8 py-3 rounded-full font-bold shadow-lg shadow-estate-navy/20 flex items-center gap-2"
     >
       <RefreshCcw size={18} /> Retry Connection
     </button>

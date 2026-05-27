@@ -89,10 +89,10 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   };
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 pb-32 animate-fade-in">
-      <div className="bg-white p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between shadow-sm">
+    <div className="h-full flex flex-col estate-surface pb-32 animate-fade-in">
+      <div className="glass p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-2">
-          <button onClick={onBack} className="p-2 -ml-2 text-gray-500 hover:bg-gray-100 rounded-full transition-colors">
+          <button onClick={onBack} className="p-2 -ml-2 text-estate-navy hover:bg-[#eef0ed] rounded-full transition-colors">
             <ArrowLeft size={20} />
           </button>
           <h1 className="font-bold text-lg">{t('settings', lang)}</h1>
@@ -105,8 +105,8 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
       <div className="p-4 space-y-6 overflow-y-auto no-scrollbar">
         
         {/* Company Management */}
-        <section className="bg-white p-6 rounded-2xl shadow-sm border border-brand-50">
-           <div className="flex items-center gap-2 mb-4 text-brand-600">
+        <section className="estate-panel p-6 rounded-lg">
+           <div className="flex items-center gap-2 mb-4 text-estate-navy">
              <Building2 size={18} />
              <h3 className="font-black text-[10px] uppercase tracking-widest">Company Management</h3>
            </div>
@@ -116,7 +116,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                <p className="text-[10px] text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-xl">No companies added</p>
              )}
              {companies.map(c => (
-               <div key={c.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-xl border border-gray-100">
+               <div key={c.id} className="flex items-center justify-between p-3 bg-[#fbf8f1] rounded-lg border border-gray-100">
                  <div>
                    <p className="text-xs font-bold text-gray-900">{c.name}</p>
                    <p className="text-[9px] text-brand-600 font-black uppercase">My Ownership: {c.userOwnership}%</p>
@@ -128,7 +128,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
              ))}
            </div>
 
-           <div className="bg-brand-50/50 p-4 rounded-xl border border-brand-100 space-y-3">
+           <div className="bg-[#f6f0e4] p-4 rounded-lg border border-[#dcc8a5] space-y-3">
              <input 
                type="text" 
                placeholder="Company Name" 
@@ -151,7 +151,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                 onClick={handleAddCompany} 
                 disabled={isSavingCompany}
                 aria-label="Add company"
-                className="bg-brand-600 text-white px-4 rounded-lg shadow-sm active:scale-95 transition-transform disabled:opacity-50"
+                className="bg-estate-navy text-[#fbf3df] px-4 rounded-lg shadow-sm active:scale-95 transition-transform disabled:opacity-50"
                >
                  {isSavingCompany ? <Loader2 size={16} className="animate-spin" /> : <Plus size={18} />}
                </button>
@@ -161,7 +161,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
 
         {/* Server & API (when using app account) */}
         {showServerLinks && (
-          <section className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+          <section className="estate-panel p-6 rounded-lg">
             <div className="flex items-center gap-2 mb-4 text-gray-600">
               <Server size={18} />
               <h3 className="font-black text-[10px] uppercase tracking-widest">Server & API</h3>
@@ -183,7 +183,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
         )}
 
         {/* Account Section */}
-        <section className="bg-white p-6 rounded-2xl shadow-sm border border-red-50">
+        <section className="estate-panel p-6 rounded-lg border border-red-100">
           <div className="flex items-center gap-2 mb-4 text-red-600">
             <User size={18} />
             <h3 className="font-black text-[10px] uppercase tracking-widest">{t('account', lang)}</h3>
@@ -195,7 +195,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
         </section>
 
         {/* Exchange Rates */}
-        <section className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+        <section className="estate-panel p-6 rounded-lg">
           <h3 className="font-black text-[10px] text-gray-400 uppercase tracking-widest mb-4 border-b pb-2">{t('exchange_rates', lang)}</h3>
           <div className="space-y-4 mb-6">
             <div>
@@ -207,16 +207,16 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
               <input type="number" step="0.01" value={rates['EUR']} onChange={e => handleChange('EUR', e.target.value)} className="w-full p-2.5 bg-gray-50 rounded-xl border border-gray-200 font-bold text-sm" />
             </div>
           </div>
-          <div className="bg-brand-50/50 p-4 rounded-xl border border-brand-100 flex gap-2">
+          <div className="bg-[#f6f0e4] p-4 rounded-lg border border-[#dcc8a5] flex gap-2">
              <input type="text" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="Currency API Key" className="flex-1 p-2 bg-white border border-brand-200 rounded-lg text-[10px] font-mono" />
-             <button onClick={handleSync} disabled={isSyncing} className="px-3 py-2 bg-brand-600 text-white rounded-lg shadow-sm">
+             <button onClick={handleSync} disabled={isSyncing} className="px-3 py-2 bg-estate-navy text-[#fbf3df] rounded-lg shadow-sm">
                {isSyncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
              </button>
           </div>
         </section>
 
         <div className="pt-2 flex flex-col gap-3">
-          <button onClick={handleSave} className="w-full py-4 bg-brand-600 text-white rounded-xl font-bold shadow-lg flex items-center justify-center gap-2">
+          <button onClick={handleSave} className="w-full py-4 bg-estate-navy text-[#fbf3df] rounded-lg font-bold shadow-lg shadow-estate-navy/20 flex items-center justify-center gap-2">
             <Save size={18} />
             <span>Save All Changes</span>
           </button>

@@ -149,7 +149,7 @@ export const AssetsMap: React.FC<AssetsMapProps> = ({ properties, onSelectProper
   }, [properties]);
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-3 mb-4">
+    <div className="estate-panel rounded-lg p-3 mb-4">
       <div className="mb-2">
         <h3 className="text-sm font-bold text-gray-900">Assets Map</h3>
         <p className="text-[11px] text-gray-500">
@@ -175,7 +175,7 @@ export const AssetsMap: React.FC<AssetsMapProps> = ({ properties, onSelectProper
                     <div className="font-bold text-xs">{property.address}</div>
                     <div className="text-[11px] text-gray-600">{property.country}</div>
                     <button
-                      className="text-[11px] font-bold text-brand-600 underline"
+                      className="text-[11px] font-bold text-estate-navy underline"
                       onClick={() => onSelectProperty(property)}
                       type="button"
                     >

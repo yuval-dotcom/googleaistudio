@@ -127,7 +127,7 @@ Rules:
   };
 
   return (
-    <div className="flex flex-col h-full pb-32 animate-fade-in bg-white">
+    <div className="flex flex-col h-full pb-32 animate-fade-in estate-surface">
       {showAiGate && (
         <AiPrivacyGate
           lang={lang}
@@ -135,9 +135,9 @@ Rules:
           onCancel={() => { setShowAiGate(false); setPendingMessage(null); }}
         />
       )}
-       <header className="flex-none p-4 border-b border-gray-100 bg-white sticky top-0 z-10">
+       <header className="flex-none p-4 border-b border-gray-100 glass sticky top-0 z-10">
          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-brand-50 rounded-xl flex items-center justify-center text-brand-600">
+            <div className="w-10 h-10 bg-[#eef0ed] rounded-lg flex items-center justify-center text-estate-navy">
               <Bot size={24} />
             </div>
             <div>
@@ -149,18 +149,18 @@ Rules:
 
        <div 
          ref={scrollRef}
-         className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50/50"
+         className="flex-1 overflow-y-auto p-4 space-y-4"
        >
          {messages.map(msg => (
            <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
              <div className={`flex gap-2 max-w-[85%] ${msg.sender === 'user' ? 'flex-row-reverse' : 'flex-row'}`}>
-               <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${msg.sender === 'user' ? 'bg-brand-600 text-white' : 'bg-white border border-gray-200 text-brand-600'}`}>
+               <div className={`shrink-0 w-8 h-8 rounded-lg flex items-center justify-center ${msg.sender === 'user' ? 'bg-estate-navy text-[#fbf3df]' : 'bg-estate-panel border border-gray-200 text-estate-navy'}`}>
                  {msg.sender === 'user' ? <User size={16} /> : <Bot size={16} />}
                </div>
                <div className={`p-3 rounded-2xl shadow-sm ${
                  msg.sender === 'user' 
-                   ? 'bg-brand-600 text-white rounded-tr-none' 
-                   : 'bg-white border border-gray-200 text-gray-800 rounded-tl-none'
+                   ? 'bg-estate-navy text-[#fbf3df] rounded-tr-none'
+                   : 'bg-estate-panel border border-gray-200 text-gray-800 rounded-tl-none'
                }`}>
                  <p className="text-sm whitespace-pre-wrap leading-relaxed">{msg.text}</p>
                </div>
@@ -169,7 +169,7 @@ Rules:
          ))}
          {isTyping && (
            <div className="flex justify-start">
-              <div className="flex gap-2 items-center text-gray-400 bg-white border border-gray-100 p-2 px-4 rounded-full shadow-sm">
+              <div className="flex gap-2 items-center text-gray-400 bg-estate-panel border border-gray-100 p-2 px-4 rounded-full shadow-sm">
                 <Loader2 size={14} className="animate-spin" />
                 <span className="text-xs font-medium">AI is thinking...</span>
               </div>
@@ -177,7 +177,7 @@ Rules:
          )}
        </div>
 
-       <div className="flex-none p-4 bg-white border-t border-gray-100 sticky bottom-0">
+       <div className="flex-none p-4 glass border-t border-gray-100 sticky bottom-0">
          <div className="flex items-center space-x-2 gap-2 max-w-lg mx-auto">
            <input 
              type="text" 
@@ -185,12 +185,12 @@ Rules:
              onChange={e => setInput(e.target.value)}
              onKeyDown={e => e.key === 'Enter' && handleSend()}
              placeholder={lang === 'en' ? "Ask about your ROI, maintenance..." : "שאל על תשואה, תחזוקה..."}
-             className="flex-1 p-3.5 bg-gray-50 border border-gray-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm transition-all"
+             className="flex-1 p-3.5 estate-input rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 text-sm transition-all"
            />
            <button 
              onClick={handleSend}
              disabled={!input.trim() || isTyping}
-             className="p-3.5 bg-brand-600 text-white rounded-2xl shadow-lg shadow-brand-500/30 active:scale-95 transition-transform disabled:opacity-50 disabled:scale-100"
+             className="p-3.5 bg-estate-navy text-[#fbf3df] rounded-lg shadow-lg shadow-estate-navy/20 active:scale-95 transition-transform disabled:opacity-50 disabled:scale-100"
            >
              <Send size={20} />
            </button>

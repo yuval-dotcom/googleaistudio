@@ -249,7 +249,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                 currency={localProperty.currency}
               />
             )}
-            <Card className="bg-brand-600 text-white border-none">
+            <Card className="!bg-estate-navy !text-[#fbf3df] !border-estate-navy">
               <p className="text-[10px] font-black uppercase opacity-70 mb-1">Estimated ROI (Cap Rate)</p>
               <div className="flex items-end gap-2">
                 <span className="text-4xl font-black">
@@ -448,18 +448,18 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
   };
 
   return (
-    <div className="h-full flex flex-col bg-gray-50 pb-32">
-       <div className="bg-white p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
+    <div className="h-full flex flex-col estate-surface pb-32">
+       <div className="glass p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <button onClick={onBack} className="p-2 -ml-2 text-gray-500 hover:bg-gray-100 rounded-full"><ArrowLeft size={20} /></button>
+            <button onClick={onBack} className="p-2 -ml-2 text-estate-navy hover:bg-[#eef0ed] rounded-full"><ArrowLeft size={20} /></button>
             <div>
               <h1 className="font-bold text-lg leading-none truncate max-w-[200px]">{localProperty.address}</h1>
               <span className="text-xs text-gray-500">{localProperty.country}</span>
             </div>
           </div>
-          <button onClick={onEdit} className="p-2 text-brand-600 hover:bg-brand-50 rounded-full"><Pencil size={20} /></button>
+          <button onClick={onEdit} className="p-2 text-estate-navy hover:bg-[#eef0ed] rounded-full"><Pencil size={20} /></button>
        </div>
-       <div className="flex bg-white border-b border-gray-200 sticky top-[60px] z-20 overflow-x-auto no-scrollbar shadow-sm">
+       <div className="flex glass border-b border-gray-200 sticky top-[60px] z-20 overflow-x-auto no-scrollbar shadow-sm">
           {[
             {key: 'overview', label: t('overview', lang)}, 
             {key: 'financials', label: t('financials', lang)}, 
@@ -472,7 +472,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
               onClick={() => setActiveTab(tab.key as Tab)} 
               className={`flex-1 min-w-[80px] py-4 text-[10px] font-black uppercase tracking-widest border-b-2 transition-all ${
                 activeTab === tab.key 
-                  ? 'border-brand-600 text-brand-600 bg-brand-50/30' 
+                  ? 'border-estate-navy text-estate-navy bg-[#eef0ed]'
                   : 'border-transparent text-gray-400 hover:text-gray-600'
               }`}
             >
@@ -503,7 +503,7 @@ function AddUnitForm({ onSave, onCancel, saving, error, currency }: {
       <input placeholder="Size (sqm)" type="number" value={size} onChange={e => setSize(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
       {error && <p className="text-red-600 text-xs">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={() => onSave(desc, size || undefined)} disabled={!desc.trim() || saving} className="flex-1 py-2 bg-brand-600 text-white rounded-lg font-bold text-sm disabled:opacity-50">
+        <button onClick={() => onSave(desc, size || undefined)} disabled={!desc.trim() || saving} className="flex-1 py-2 bg-estate-navy text-[#fbf3df] rounded-lg font-bold text-sm disabled:opacity-50">
           {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save'}
         </button>
         <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">Cancel</button>
@@ -527,7 +527,7 @@ function AddPartnerForm({ onSave, onCancel, saving, error }: {
       <input placeholder="Percentage (0-100)" type="number" min="0" max="100" value={pct} onChange={e => setPct(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
       {error && <p className="text-red-600 text-xs">{error}</p>}
       <div className="flex gap-2">
-        <button onClick={() => onSave(name.trim(), Number(pct) || 0)} disabled={!name.trim() || saving} className="flex-1 py-2 bg-brand-600 text-white rounded-lg font-bold text-sm disabled:opacity-50">
+        <button onClick={() => onSave(name.trim(), Number(pct) || 0)} disabled={!name.trim() || saving} className="flex-1 py-2 bg-estate-navy text-[#fbf3df] rounded-lg font-bold text-sm disabled:opacity-50">
           {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save'}
         </button>
         <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">Cancel</button>
@@ -564,7 +564,7 @@ function AddLoanForm({ onSave, onCancel, saving, error, currency }: {
           monthlyPayment: Number(monthly) || 0,
           principalPayment: Number(principal) || 0,
           interestPayment: Number(interest) || 0,
-        })} disabled={saving} className="flex-1 py-2 bg-brand-600 text-white rounded-lg font-bold text-sm disabled:opacity-50">
+        })} disabled={saving} className="flex-1 py-2 bg-estate-navy text-[#fbf3df] rounded-lg font-bold text-sm disabled:opacity-50">
           {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save'}
         </button>
         <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">Cancel</button>

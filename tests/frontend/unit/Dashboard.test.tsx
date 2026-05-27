@@ -1,0 +1,83 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { Dashboard } from '../../../views/Dashboard';
+import type { Company, Property, Transaction } from '../../../types';
+
+const makeProperty = (overrides: Partial<Property>): Property => ({
+  id: 'asset-1',
+  userId: 'user-1',
+  address: 'Family Office Asset',
+  country: 'Israel',
+  type: 'Commercial',
+  currency: 'NIS',
+  purchasePrice: 100,
+  marketValue: 1000,
+  incomeTaxRate: 0,
+  propertyTaxRate: 0,
+  partners: [{ uid: 'me', name: 'Me', percentage: 100, hasAccess: true }],
+  ...overrides,
+});
+
+describe('Dashboard portfolio scope', () => {
+  const transactions: Transaction[] = [];
+  const setGlobalCurrency = vi.fn();
+  const setLang = vi.fn();
+  const setView = vi.fn();
+
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  it('offers company scopes from saved companies and asset holding companies', () => {
+    const properties: Property[] = [
+      makeProperty({ id: 'asset-1', holdingCompany: 'Family HoldCo' }),
+      makeProperty({ id: 'asset-2', holdingCompany: 'Saved HoldCo' }),
+    ];
+    const companies: Company[] = [
+      { id: 'saved-holdco', name: 'Saved HoldCo', userOwnership: 40 },
+    ];
+
+    render(
+      <Dashboard
+        properties={properties}
+        transactions={transactions}
+        companies={companies}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    const scopeSelect = screen.getByLabelText('Portfolio view');
+    expect(within(scopeSelect).getByRole('option', { name: 'Company: Family HoldCo' })).toBeInTheDocument();
+    expect(within(scopeSelect).getByRole('option', { name: 'Company: Saved HoldCo' })).toBeInTheDocument();
+  });
+
+  it('updates the selected scope label when choosing an inferred company', () => {
+    const properties: Property[] = [
+      makeProperty({ id: 'asset-1', holdingCompany: 'Family HoldCo' }),
+    ];
+
+    render(
+      <Dashboard
+        properties={properties}
+        transactions={transactions}
+        companies={[]}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    const scopeSelect = screen.getByLabelText('Portfolio view') as HTMLSelectElement;
+    const companyOption = within(scopeSelect).getByRole('option', { name: 'Company: Family HoldCo' }) as HTMLOptionElement;
+    fireEvent.change(scopeSelect, { target: { value: companyOption.value } });
+
+    expect(screen.getAllByText('Family HoldCo').length).toBeGreaterThan(0);
+  });
+});

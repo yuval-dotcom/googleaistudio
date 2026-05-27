@@ -65,82 +65,75 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
   };
 
   return (
-    <div className="h-[100dvh] bg-brand-600 flex flex-col items-center justify-center p-6 text-white relative overflow-hidden">
-      {/* Background Decor */}
-      <div className="absolute top-0 left-0 w-64 h-64 bg-white opacity-5 rounded-full -translate-x-1/2 -translate-y-1/2"></div>
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-brand-900 opacity-10 rounded-full translate-x-1/3 translate-y-1/3"></div>
-
+    <div className="h-[100dvh] estate-surface flex flex-col items-center justify-center p-6 text-estate-ink relative overflow-hidden">
       <div className="z-10 text-center space-y-6 max-w-sm w-full animate-fade-in">
         <div className="flex justify-center mb-4">
-           <div className="w-20 h-20 bg-white rounded-2xl shadow-xl flex items-center justify-center text-brand-600">
+           <div className="w-20 h-20 bg-estate-navy rounded-lg shadow-xl shadow-estate-navy/20 flex items-center justify-center text-[#fbf3df]">
              <Building2 size={40} />
            </div>
         </div>
         
         <div>
-          <h1 className="text-2xl font-bold">RE Investor Pro</h1>
-          <p className="text-brand-100 text-sm">Real Estate Tracker</p>
-        </div>
-
-        <div className="bg-white/20 backdrop-blur-sm p-3 rounded-xl border border-white/30 text-center text-sm text-brand-100">
-          Use the form to <strong className="text-white">Sign up / Log in</strong> with your account, or <strong className="text-white">Enter as Guest (Demo)</strong> below.
+          <p className="text-[10px] font-black uppercase text-brand-600 mb-1">Private Portfolio Office</p>
+          <h1 className="text-2xl font-black text-estate-ink">RE Investor Pro</h1>
+          <p className="text-estate-muted text-sm">Real Estate Tracker</p>
         </div>
 
         {/* Auth Form */}
-        <div className="bg-white/10 backdrop-blur-sm p-6 rounded-xl border border-white/20 space-y-4 shadow-2xl">
-          <div className="flex bg-black/20 p-1 rounded-lg mb-4">
+        <div className="estate-panel p-6 rounded-lg space-y-4">
+          <div className="flex bg-[#f2eadc] p-1 rounded-lg mb-4">
             <button 
               onClick={() => { setIsSignUp(false); setError(null); }}
-              className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${!isSignUp ? 'bg-white text-brand-600 shadow-sm' : 'text-brand-200 hover:text-white'}`}
+              className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${!isSignUp ? 'bg-estate-panel text-estate-ink shadow-sm' : 'text-estate-muted hover:text-estate-ink'}`}
             >
               Log In
             </button>
             <button 
               onClick={() => { setIsSignUp(true); setError(null); }}
-              className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${isSignUp ? 'bg-white text-brand-600 shadow-sm' : 'text-brand-200 hover:text-white'}`}
+              className={`flex-1 py-2 text-xs font-bold rounded-md transition-all ${isSignUp ? 'bg-estate-panel text-estate-ink shadow-sm' : 'text-estate-muted hover:text-estate-ink'}`}
             >
               Sign Up
             </button>
           </div>
 
-          <h3 className="text-sm font-semibold text-white mb-2">
+          <h3 className="text-sm font-semibold text-estate-ink mb-2">
             {isSignUp ? 'Create New Account' : 'Welcome Back'}
           </h3>
           
           <div className="relative">
-            <Mail className="absolute left-3 top-3 text-brand-200" size={16} />
+            <Mail className="absolute left-3 top-3 text-estate-navy" size={16} />
             <input 
               type="email" 
               placeholder="Email"
               value={email}
               onChange={e => setEmail(e.target.value)}
-              className="w-full bg-black/20 border border-brand-400/30 rounded-lg py-2.5 pl-10 pr-3 text-sm text-white placeholder-brand-200 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all"
+              className="w-full estate-input rounded-lg py-2.5 pl-10 pr-3 text-sm text-estate-ink placeholder-[#8a8f98] focus:outline-none focus:ring-2 focus:ring-brand-200 transition-all"
             />
           </div>
           
           <div className="relative">
-            <Lock className="absolute left-3 top-3 text-brand-200" size={16} />
+            <Lock className="absolute left-3 top-3 text-estate-navy" size={16} />
             <input 
               type="password" 
               placeholder="Password"
               value={password}
               onChange={e => setPassword(e.target.value)}
-              className="w-full bg-black/20 border border-brand-400/30 rounded-lg py-2.5 pl-10 pr-3 text-sm text-white placeholder-brand-200 focus:outline-none focus:ring-2 focus:ring-white/50 transition-all"
+              className="w-full estate-input rounded-lg py-2.5 pl-10 pr-3 text-sm text-estate-ink placeholder-[#8a8f98] focus:outline-none focus:ring-2 focus:ring-brand-200 transition-all"
             />
           </div>
 
           {error && (
-            <div className="bg-red-500/20 border border-red-500/40 p-3 rounded-lg text-left">
-              <div className="flex items-center gap-2 text-red-200 font-bold text-xs">
+            <div className="bg-[#fff1ed] border border-[#e8b9aa] p-3 rounded-lg text-left">
+              <div className="flex items-center gap-2 text-estate-clay font-bold text-xs">
                 <AlertCircle size={14} />
                 <span>{error.message}</span>
               </div>
-              {error.detail && <p className="text-[10px] text-red-300 mt-1">{error.detail}</p>}
+              {error.detail && <p className="text-[10px] text-[#9b5744] mt-1">{error.detail}</p>}
             </div>
           )}
 
           {successMsg && (
-            <div className="bg-green-500/20 border border-green-500/40 p-3 rounded-lg text-xs text-green-200">
+            <div className="bg-[#eef3e7] border border-[#d9e3cf] p-3 rounded-lg text-xs text-estate-sage">
               {successMsg}
             </div>
           )}
@@ -150,7 +143,7 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
             data-testid="auth-submit"
             onClick={handleEmailAuth}
             disabled={loading}
-            className="w-full bg-white text-brand-700 py-3 rounded-lg font-bold shadow-lg flex items-center justify-center space-x-2 active:scale-95 disabled:opacity-50 transition-all"
+            className="w-full bg-estate-navy text-[#fbf3df] py-3 rounded-lg font-bold shadow-lg shadow-estate-navy/20 flex items-center justify-center space-x-2 active:scale-95 disabled:opacity-50 transition-all"
           >
             {loading ? <Loader2 className="animate-spin" size={20} /> : <ArrowRight size={20} />}
             <span>{isSignUp ? 'Sign Up' : 'Log In'}</span>
@@ -158,11 +151,11 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
         </div>
 
         {/* Demo / Guest – enter without account */}
-        <div className="pt-2 border-t border-white/20">
-          <p className="text-brand-200 text-xs mb-2">No account? Enter with sample data</p>
+        <div className="pt-2 border-t border-[#ded6c8]">
+          <p className="text-estate-muted text-xs mb-2">No account? Enter with sample data</p>
           <button 
             onClick={onDemoLogin}
-            className="w-full py-3 px-4 bg-white/20 hover:bg-white/30 border border-white/40 rounded-lg font-bold text-white flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
+            className="w-full py-3 px-4 bg-estate-panel hover:bg-[#fbf3df] border border-[#ded6c8] rounded-lg font-bold text-estate-ink flex items-center justify-center gap-2 transition-all active:scale-[0.98]"
           >
             <span>Enter as Guest (Demo)</span>
             <ArrowRight size={18} />
@@ -170,7 +163,7 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
         </div>
       </div>
 
-      <p className="absolute bottom-6 text-[10px] text-brand-200 uppercase tracking-widest font-bold">
+      <p className="absolute bottom-6 text-[10px] text-estate-muted uppercase font-bold">
         Secure Property Management • v2.0
       </p>
     </div>

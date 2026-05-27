@@ -16,6 +16,7 @@ const INITIAL_PROPERTIES: Property[] = [
     marketValue: 320000,
     incomeTaxRate: 25,
     propertyTaxRate: 1.2,
+    holdingCompany: 'Family USA LLC',
     monthlyMortgage: 1200,
     mortgageInterestRate: 4.5,
     loanBalance: 200000,
@@ -45,6 +46,7 @@ const INITIAL_PROPERTIES: Property[] = [
     marketValue: 210000,
     incomeTaxRate: 40,
     propertyTaxRate: 0,
+    holdingCompany: 'European Retail GmbH',
     monthlyMortgage: 850,
     mortgageInterestRate: 3.8,
     loanBalance: 140000,
@@ -73,6 +75,7 @@ const INITIAL_PROPERTIES: Property[] = [
     marketValue: 1950000,
     incomeTaxRate: 30,
     propertyTaxRate: 2.5,
+    holdingCompany: 'Rothschild Partners Ltd',
     monthlyMortgage: 6500,
     mortgageInterestRate: 5.0,
     loanBalance: 1200000,
@@ -91,6 +94,12 @@ const INITIAL_PROPERTIES: Property[] = [
   }
 ];
 
+const INITIAL_COMPANIES: Company[] = [
+  { id: 'company-family-usa', name: 'Family USA LLC', userOwnership: 50 },
+  { id: 'company-european-retail', name: 'European Retail GmbH', userOwnership: 100 },
+  { id: 'company-rothschild-partners', name: 'Rothschild Partners Ltd', userOwnership: 25 },
+];
+
 const INITIAL_TRANSACTIONS: Transaction[] = [
   { id: 't1', userId: 'user1', propertyId: 'p1', date: new Date(Date.now() - 1000 * 60 * 60 * 24 * 2).toISOString(), amount: 2000, type: 'income', category: 'Rent' },
   { id: 't2', userId: 'user1', propertyId: 'p1', date: new Date(Date.now() - 1000 * 60 * 60 * 24 * 5).toISOString(), amount: 150, type: 'expense', category: 'Maintenance' },
@@ -103,7 +112,7 @@ const INITIAL_TRANSACTIONS: Transaction[] = [
 class DataService {
   private properties: Property[] = INITIAL_PROPERTIES;
   private transactions: Transaction[] = INITIAL_TRANSACTIONS;
-  private companies: Company[] = JSON.parse(localStorage.getItem('user_companies') || '[]');
+  private companies: Company[] = JSON.parse(localStorage.getItem('user_companies') || JSON.stringify(INITIAL_COMPANIES));
 
   getProperties(): Promise<Property[]> {
     return Promise.resolve([...this.properties]);

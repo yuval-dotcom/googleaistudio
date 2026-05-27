@@ -55,7 +55,7 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
   const pieData = Object.keys(countryIncomeMap).map(key => ({
     name: key, value: countryIncomeMap[key]
   }));
-  const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042'];
+  const COLORS = ['#1f2a44', '#b99150', '#68745d', '#9b5744'];
 
   const handleExport = () => {
     // 1. Prepare Data
@@ -75,15 +75,16 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
   };
 
   return (
-    <div className="pb-32 animate-fade-in">
+    <div className="pb-32 animate-fade-in estate-surface min-h-full p-4">
       <header className="mb-6 flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">{t('tax_report', lang)}</h1>
-          <p className="text-gray-500 text-sm">{t('estimated', lang)} ({globalCurrency})</p>
+          <p className="text-[9px] font-black uppercase text-brand-600">Accountant View</p>
+          <h1 className="mt-1 text-2xl font-black text-estate-ink">{t('tax_report', lang)}</h1>
+          <p className="text-estate-muted text-sm">{t('estimated', lang)} ({globalCurrency})</p>
         </div>
         <button 
           onClick={handleExport}
-          className="flex items-center gap-1 bg-green-600 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-sm active:scale-95"
+          className="flex items-center gap-1 bg-estate-navy text-[#fbf3df] px-3 py-2 rounded-lg text-xs font-bold shadow-sm shadow-estate-navy/20 active:scale-95"
         >
           <Download size={14} />
           {t('export_excel', lang)}
@@ -91,19 +92,19 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
       </header>
 
       {/* Summary Card */}
-      <Card className="bg-gray-900 text-white border-none mb-6">
+      <Card className="!bg-estate-navy !text-[#fbf3df] !border-estate-navy mb-6">
         <div className="flex items-center space-x-3 gap-3 mb-2 opacity-80">
-          <Globe size={18} />
+          <Globe size={18} className="text-brand-200" />
           <span className="text-sm font-medium">{t('tax_liability', lang)}</span>
         </div>
-        <h2 className="text-4xl font-bold tracking-tight">
+        <h2 className="text-4xl font-bold">
             {currencyService.format(totalTaxLiability, globalCurrency)}
         </h2>
       </Card>
 
       {/* Pie Chart: Income by Country */}
-      <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 mb-6">
-         <h3 className="font-bold text-gray-800 mb-2">{t('income_by_country', lang)}</h3>
+      <div className="estate-panel p-4 rounded-lg mb-6">
+         <h3 className="font-bold text-estate-ink mb-2">{t('income_by_country', lang)}</h3>
          <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -123,14 +124,14 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
         {breakdown.map((item, idx) => (
           <Card key={idx} className="p-4 flex justify-between items-center">
             <div>
-              <h4 className="font-bold text-gray-800 text-sm">{item.Address}</h4>
-              <p className="text-xs text-gray-500">{item.Country}</p>
+              <h4 className="font-bold text-estate-ink text-sm">{item.Address}</h4>
+              <p className="text-xs text-estate-muted">{item.Country}</p>
             </div>
             <div className="text-right">
-              <span className="block font-bold text-gray-900">
+              <span className="block font-bold text-estate-ink">
                   {currencyService.format(item.EstTax, globalCurrency)}
               </span>
-              <span className="text-[10px] text-gray-400">TAX</span>
+              <span className="text-[10px] text-estate-muted">TAX</span>
             </div>
           </Card>
         ))}

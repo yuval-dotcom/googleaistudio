@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import fs from 'fs/promises';
+import os from 'os';
+import path from 'path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getUploadMiddleware,
   handleDeleteUpload,
@@ -6,7 +9,33 @@ import {
   handleUpload,
 } from '../../../server/controllers/uploadController.js';
 
+const ENV_KEYS = ['VERCEL', 'SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_STORAGE_BUCKET'];
+const originalEnv = {};
+
+function setDurableEnv() {
+  process.env.VERCEL = '1';
+  process.env.SUPABASE_URL = 'https://project-ref.supabase.co';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key';
+  process.env.SUPABASE_STORAGE_BUCKET = 'property-documents';
+}
+
 describe('uploadController', () => {
+  beforeEach(() => {
+    for (const key of ENV_KEYS) originalEnv[key] = process.env[key];
+    for (const key of ENV_KEYS) delete process.env[key];
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    for (const key of ENV_KEYS) {
+      if (originalEnv[key] === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = originalEnv[key];
+      }
+    }
+  });
+
   describe('getUploadMiddleware', () => {
     it('configures multer with expected limits and single file field', () => {
       const single = vi.fn().mockReturnValue('mw');
@@ -93,6 +122,77 @@ describe('uploadController', () => {
       expect(payload.type).toBe('pdf');
     });
 
+    it('stores durable uploads under the authenticated user prefix', async () => {
+      setDurableEnv();
+      const tempFile = path.join(os.tmpdir(), `contract-${Date.now()}.pdf`);
+      await fs.writeFile(tempFile, 'pdf');
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce({ ok: true })
+        .mockResolvedValueOnce({
+          ok: true,
+          json: async () => ({
+            signedURL: '/object/sign/property-documents/uploads/user-1/uploaded.pdf?token=abc',
+          }),
+        });
+      vi.stubGlobal('fetch', fetchMock);
+      const req = {
+        userId: 'user-1',
+        file: {
+          path: tempFile,
+          filename: '../uploaded.pdf',
+          originalname: 'lease.pdf',
+          mimetype: 'application/pdf',
+        },
+      };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleUpload(req, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        1,
+        'https://project-ref.supabase.co/storage/v1/object/property-documents/uploads/user-1/uploaded.pdf',
+        expect.objectContaining({ method: 'POST' })
+      );
+      expect(fetchMock).toHaveBeenNthCalledWith(
+        2,
+        'https://project-ref.supabase.co/storage/v1/object/sign/property-documents/uploads/user-1/uploaded.pdf',
+        expect.objectContaining({ method: 'POST' })
+      );
+      expect(res.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'uploaded.pdf',
+          name: 'lease.pdf',
+          path: 'uploads/user-1/uploaded.pdf',
+          type: 'pdf',
+        })
+      );
+    });
+
+    it('rejects durable upload when authenticated user id is missing', async () => {
+      setDurableEnv();
+      const tempFile = path.join(os.tmpdir(), `contract-${Date.now()}.pdf`);
+      await fs.writeFile(tempFile, 'pdf');
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const req = {
+        file: {
+          path: tempFile,
+          filename: 'contract.pdf',
+          originalname: 'contract.pdf',
+          mimetype: 'application/pdf',
+        },
+      };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleUpload(req, res);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Authentication required' });
+    });
+
     it('returns local signed URL for stored upload paths', async () => {
       const req = { query: { path: 'uploads/contract.pdf' } };
       const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
@@ -116,6 +216,45 @@ describe('uploadController', () => {
       expect(res.json).toHaveBeenCalledWith({ error: 'Invalid upload path' });
     });
 
+    it('creates durable signed URLs only for documents owned by the current user', async () => {
+      setDurableEnv();
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          signedURL: '/object/sign/property-documents/uploads/user-1/contract.pdf?token=abc',
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+      const req = { userId: 'user-1', query: { path: 'uploads/user-1/contract.pdf' } };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleSignedUploadUrl(req, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://project-ref.supabase.co/storage/v1/object/sign/property-documents/uploads/user-1/contract.pdf',
+        expect.objectContaining({ method: 'POST' })
+      );
+      expect(res.json).toHaveBeenCalledWith({
+        url: 'https://project-ref.supabase.co/storage/v1/object/sign/property-documents/uploads/user-1/contract.pdf?token=abc',
+        expiresInSeconds: 3600,
+      });
+    });
+
+    it('rejects durable signed URL requests for another user document', async () => {
+      setDurableEnv();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const req = { userId: 'user-1', query: { path: 'uploads/user-2/contract.pdf' } };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleSignedUploadUrl(req, res);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Invalid upload path' });
+    });
+
     it('deletes a local upload path', async () => {
       const req = { query: { path: 'uploads/old.pdf' }, body: {} };
       const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
@@ -124,6 +263,40 @@ describe('uploadController', () => {
 
       expect(res.status).not.toHaveBeenCalled();
       expect(res.json).toHaveBeenCalledWith({ ok: true });
+    });
+
+    it('deletes durable documents only for the current user', async () => {
+      setDurableEnv();
+      const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+      vi.stubGlobal('fetch', fetchMock);
+      const req = { userId: 'user-1', query: { path: 'uploads/user-1/old.pdf' }, body: {} };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleDeleteUpload(req, res);
+
+      expect(res.status).not.toHaveBeenCalled();
+      expect(fetchMock).toHaveBeenCalledWith(
+        'https://project-ref.supabase.co/storage/v1/object/property-documents',
+        expect.objectContaining({
+          method: 'DELETE',
+          body: JSON.stringify({ prefixes: ['uploads/user-1/old.pdf'] }),
+        })
+      );
+      expect(res.json).toHaveBeenCalledWith({ ok: true });
+    });
+
+    it('rejects durable deletes for another user document', async () => {
+      setDurableEnv();
+      const fetchMock = vi.fn();
+      vi.stubGlobal('fetch', fetchMock);
+      const req = { userId: 'user-1', query: { path: 'uploads/user-2/old.pdf' }, body: {} };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleDeleteUpload(req, res);
+
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: 'Invalid upload path' });
     });
   });
 });
