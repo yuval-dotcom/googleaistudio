@@ -27,6 +27,13 @@ function normalizeCurrency(currency) {
   throw new Error(`Unsupported currency: ${String(currency)}`);
 }
 
+function effectiveCurrentValue(data) {
+  const currentValue = Number(data.currentValue);
+  if (Number.isFinite(currentValue) && currentValue > 0) return currentValue;
+  const purchasePrice = Number(data.purchasePrice);
+  return Number.isFinite(purchasePrice) ? purchasePrice : 0;
+}
+
 export async function getAllAssets(userId) {
   return prisma.asset.findMany({
     where: userId != null ? { userId } : {},
@@ -64,7 +71,7 @@ export async function createAsset(data, userId = null) {
       purchasePrice: data.purchasePrice ?? 0,
       purchasePriceNIS: data.purchasePriceNIS ?? undefined,
       purchaseExchangeRate: data.purchaseExchangeRate ?? undefined,
-      currentValue: data.currentValue ?? 0,
+      currentValue: effectiveCurrentValue(data),
     },
     include: includeAll,
   });
@@ -94,7 +101,7 @@ export async function updateAsset(id, data, userId = null) {
       ...(data.purchasePrice !== undefined && { purchasePrice: data.purchasePrice }),
       ...(data.purchasePriceNIS !== undefined && { purchasePriceNIS: data.purchasePriceNIS }),
       ...(data.purchaseExchangeRate !== undefined && { purchaseExchangeRate: data.purchaseExchangeRate }),
-      ...(data.currentValue !== undefined && { currentValue: data.currentValue }),
+      ...(data.currentValue !== undefined && { currentValue: effectiveCurrentValue(data) }),
     },
     include: includeAll,
   });

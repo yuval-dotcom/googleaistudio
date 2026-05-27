@@ -135,6 +135,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
   const totalMonthlyRent = localProperty.units && localProperty.units.length > 0
     ? localProperty.units.reduce((sum, u) => sum + (u.lease?.monthlyRent || 0), 0)
     : (localProperty.lease?.monthlyRent || 0);
+  const assetValue = localProperty.marketValue > 0 ? localProperty.marketValue : localProperty.purchasePrice;
 
   const renderContent = () => {
     switch (activeTab) {
@@ -253,7 +254,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
               <p className="text-[10px] font-black uppercase opacity-70 mb-1">Estimated ROI (Cap Rate)</p>
               <div className="flex items-end gap-2">
                 <span className="text-4xl font-black">
-                  {localProperty.marketValue > 0 ? ((totalMonthlyRent * 12 / localProperty.marketValue) * 100).toFixed(1) : '0.0'}%
+                  {assetValue > 0 ? ((totalMonthlyRent * 12 / assetValue) * 100).toFixed(1) : '0.0'}%
                 </span>
                 <ArrowUpRight size={20} className="mb-1" />
               </div>

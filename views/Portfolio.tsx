@@ -52,6 +52,10 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
     return getOwnerName(p) === ownerFilter;
   });
 
+  const getDisplayValue = (property: Property): number => {
+    return property.marketValue > 0 ? property.marketValue : property.purchasePrice;
+  };
+
   const calculateCapRate = (property: Property): string => {
     let projectedAnnualIncome = 0;
     if (property.units && property.units.length > 0) {
@@ -69,9 +73,10 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
     const annualExpenses = propExpenses.reduce((sum, t) => sum + t.amount, 0);
     
     const netIncome = projectedAnnualIncome - annualExpenses;
-    if (property.marketValue === 0) return "0.0";
+    const assetValue = getDisplayValue(property);
+    if (assetValue === 0) return "0.0";
     
-    const capRate = (netIncome / property.marketValue) * 100; 
+    const capRate = (netIncome / assetValue) * 100;
     return Math.max(0, capRate).toFixed(1);
   };
 
@@ -81,7 +86,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
   };
 
   const totalFilteredValue = filteredProperties.reduce((sum, property) => {
-    return sum + currencyService.convert(property.marketValue, property.currency, globalCurrency);
+    return sum + currencyService.convert(getDisplayValue(property), property.currency, globalCurrency);
   }, 0);
 
   return (
@@ -201,12 +206,12 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
             <div className="grid grid-cols-2 gap-2 mt-4">
               <div className="bg-[#fbf8f1] p-3 rounded-lg border border-[#e6ddcf]">
                 <p className="text-[10px] text-estate-muted uppercase font-bold mb-0.5">{t('total_value', lang)}</p>
-                <p className="font-bold text-estate-ink text-sm">{currencyService.format(property.marketValue, property.currency)}</p>
+                <p className="font-bold text-estate-ink text-sm">{currencyService.format(getDisplayValue(property), property.currency)}</p>
               </div>
               <div className="bg-[#f6f0e4] p-3 rounded-lg border border-[#dcc8a5]">
                 <p className="text-[10px] text-brand-700 uppercase font-bold mb-0.5">{t('my_share', lang)} ({mySharePct}%)</p>
                 <p className="font-bold text-estate-ink text-sm">
-                  {currencyService.format(property.marketValue * (mySharePct / 100), property.currency)}
+                  {currencyService.format(getDisplayValue(property) * (mySharePct / 100), property.currency)}
                 </p>
               </div>
             </div>

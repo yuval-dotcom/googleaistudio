@@ -43,6 +43,27 @@ describe('nodeApiDataService', () => {
       expect(list[0].units[0].name).toBe('Unit 1');
     });
 
+    it('uses purchase price when API current value is missing or zero', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          {
+            id: 'a1',
+            name: 'Vacant Asset',
+            type: 'Residential',
+            currency: 'NIS',
+            purchasePrice: 500,
+            currentValue: 0,
+            units: [],
+          },
+        ],
+      }));
+
+      const list = await nodeApiDataService.getProperties();
+
+      expect(list[0].marketValue).toBe(500);
+    });
+
     it('throws on 401', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
       await expect(nodeApiDataService.getProperties()).rejects.toThrow(/Unauthorized/i);
@@ -150,6 +171,31 @@ describe('nodeApiDataService', () => {
       expect(body.purchaseExchangeRate).toBe(3.8);
       expect(body.name).toBe('New Address');
     });
+
+    it('sends purchase price as current value fallback in update payload', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({}),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await nodeApiDataService.updateProperty({
+        id: 'a1',
+        userId: 'u1',
+        address: 'Vacant Asset',
+        country: 'Israel',
+        type: 'Residential',
+        currency: 'NIS',
+        purchasePrice: 500,
+        marketValue: 0,
+        incomeTaxRate: 0,
+        propertyTaxRate: 0,
+      } as any);
+
+      const [, init] = fetchMock.mock.calls[0];
+      const body = JSON.parse(String(init.body));
+      expect(body.currentValue).toBe(500);
+    });
   });
 
   describe('addProperty', () => {
@@ -192,6 +238,38 @@ describe('nodeApiDataService', () => {
       expect(created.currency).toBe('EUR');
       expect(created.purchasePriceNIS).toBe(810);
       expect(created.purchaseExchangeRate).toBe(4.05);
+    });
+
+    it('sends purchase price as current value fallback in create payload', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: 'a3',
+          name: 'Vacant Asset',
+          type: 'Residential',
+          country: 'Israel',
+          currency: 'NIS',
+          purchasePrice: 500,
+          currentValue: 500,
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await nodeApiDataService.addProperty({
+        userId: 'u1',
+        address: 'Vacant Asset',
+        country: 'Israel',
+        type: 'Residential',
+        currency: 'NIS',
+        purchasePrice: 500,
+        marketValue: 0,
+        incomeTaxRate: 0,
+        propertyTaxRate: 0,
+      } as any);
+
+      const [, init] = fetchMock.mock.calls[0];
+      const body = JSON.parse(String(init.body));
+      expect(body.currentValue).toBe(500);
     });
   });
 });

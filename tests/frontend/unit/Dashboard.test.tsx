@@ -80,4 +80,29 @@ describe('Dashboard portfolio scope', () => {
 
     expect(screen.getAllByText('Family HoldCo').length).toBeGreaterThan(0);
   });
+
+  it('includes purchase price in portfolio value when current value is missing', () => {
+    render(
+      <Dashboard
+        properties={[
+          makeProperty({
+            id: 'asset-1',
+            purchasePrice: 500_000,
+            marketValue: 0,
+            lease: undefined,
+            units: undefined,
+          }),
+        ]}
+        transactions={transactions}
+        companies={[]}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    expect(screen.getAllByText('₪500,000').length).toBeGreaterThan(0);
+  });
 });

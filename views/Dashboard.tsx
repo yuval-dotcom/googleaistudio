@@ -40,6 +40,10 @@ function getPropertyCompanyName(property: Property): string {
   return property.holdingCompany?.trim() || '';
 }
 
+function getPropertyDisplayValue(property: Property): number {
+  return property.marketValue > 0 ? property.marketValue : property.purchasePrice;
+}
+
 function getCountryCurrency(country: string, fallback: CurrencyCode): CurrencyCode {
   const normalized = normalizeCountry(country);
   if (normalized === 'Israel') return 'NIS';
@@ -187,7 +191,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
     scopedProperties.forEach((p) => {
       const countryKey = normalizeCountry(p.country);
       const targetCurrency = getCountryCurrency(countryKey, p.currency);
-      const marketValueLocal = currencyService.convert(p.marketValue, p.currency, targetCurrency);
+      const marketValueLocal = currencyService.convert(getPropertyDisplayValue(p), p.currency, targetCurrency);
       const loanBalanceLocal = currencyService.convert(p.loanBalance || 0, p.currency, targetCurrency);
       const propEquity = marketValueLocal - loanBalanceLocal;
       const scopePercentage = getScopeShare(p, selectedScope);
@@ -230,7 +234,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
       const countryKey = normalizeCountry(p.country);
       const targetCurrency = getCountryCurrency(countryKey, p.currency);
       const scopePercentage = getScopeShare(p, selectedScope);
-      const val = currencyService.convert(p.marketValue * (scopePercentage / 100), p.currency, targetCurrency);
+      const val = currencyService.convert(getPropertyDisplayValue(p) * (scopePercentage / 100), p.currency, targetCurrency);
       if (!map[countryKey]) {
         map[countryKey] = { currency: targetCurrency, value: 0 };
       }
@@ -301,7 +305,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
   const totalScopedAssetValue = useMemo(() => {
     return scopedProperties.reduce((sum, property) => {
       const scopePercentage = getScopeShare(property, selectedScope);
-      const scopedValue = property.marketValue * (scopePercentage / 100);
+      const scopedValue = getPropertyDisplayValue(property) * (scopePercentage / 100);
       return sum + currencyService.convert(scopedValue, property.currency, globalCurrency);
     }, 0);
   }, [scopedProperties, selectedScope, globalCurrency]);

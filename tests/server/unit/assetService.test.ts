@@ -126,6 +126,57 @@ describe('assetService (server)', () => {
     expect(created.type).toBe('RESIDENTIAL');
   });
 
+  it('createAsset uses purchase price as current value fallback', async () => {
+    (prisma.asset.create as any).mockResolvedValue({
+      id: 'a4',
+      userId: 'u1',
+      name: 'Vacant Asset',
+      type: 'RESIDENTIAL',
+      country: null,
+      city: null,
+      address: null,
+      status: null,
+      usageType: null,
+      occupancyRate: null,
+      pensionFundType: null,
+      pensionProvider: null,
+      pensionBalance: null,
+      pensionVesting: null,
+      purchaseYear: null,
+      currency: 'NIS',
+      purchasePrice: 500,
+      purchasePriceNIS: null,
+      purchaseExchangeRate: null,
+      currentValue: 500,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ownerships: [],
+      units: [],
+      loans: [],
+      transactions: [],
+      bankAccounts: [],
+    });
+
+    await assetService.createAsset(
+      {
+        name: 'Vacant Asset',
+        type: 'residential',
+        currency: 'NIS',
+        purchasePrice: 500,
+        currentValue: 0,
+      },
+      'u1',
+    );
+
+    expect(prisma.asset.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        purchasePrice: 500,
+        currentValue: 500,
+      }),
+      include: expect.any(Object),
+    });
+  });
+
   it('updateAsset applies partial fields and respects userId filter', async () => {
     (prisma.asset.update as any).mockResolvedValue({
       id: 'a3',

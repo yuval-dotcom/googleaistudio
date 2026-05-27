@@ -135,6 +135,10 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
       : currency === 'NIS'
         ? 1
         : inferredExchangeRate;
+    const marketValueValue = parseFloat(marketValue);
+    const effectiveMarketValue = Number.isFinite(marketValueValue) && marketValueValue > 0
+      ? marketValueValue
+      : purchasePriceValue;
     const payload: Omit<Property, 'id'> = {
       userId: 'user1',
       address, country, type, currency,
@@ -145,7 +149,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
           ? purchasePriceValue
           : undefined,
       purchaseExchangeRate: effectivePurchaseExchangeRate,
-      marketValue: parseFloat(marketValue) || 0,
+      marketValue: effectiveMarketValue,
       incomeTaxRate: parseFloat(incomeTaxRate) || 0,
       propertyTaxRate: parseFloat(propertyTaxRate) || 0,
       holdingCompany,
@@ -363,6 +367,9 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
             <div>
               <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{lang === 'he' ? 'שווי נוכחי' : 'Current Value'} ({currency})</label>
               <input type="number" value={marketValue} onChange={e => setMarketValue(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-bold" />
+              <p className="mt-1 text-[9px] font-bold text-estate-muted">
+                {lang === 'he' ? 'אם ריק, מחיר הקנייה ישמש כשווי הנכס.' : 'If empty, purchase price is used as the asset value.'}
+              </p>
             </div>
           </div>
           <div>

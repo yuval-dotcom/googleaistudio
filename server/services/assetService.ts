@@ -35,6 +35,13 @@ function normalizeCurrency(currency: unknown): 'NIS' | 'USD' | 'EUR' {
   throw HttpError.badRequest(`Unsupported currency: ${String(currency)}`);
 }
 
+function effectiveCurrentValue(data: Pick<CreateAssetInput, 'currentValue' | 'purchasePrice'>): number {
+  const currentValue = Number(data.currentValue);
+  if (Number.isFinite(currentValue) && currentValue > 0) return currentValue;
+  const purchasePrice = Number(data.purchasePrice);
+  return Number.isFinite(purchasePrice) ? purchasePrice : 0;
+}
+
 function requireUserId(userId: string | null | undefined): string {
   if (!userId) {
     throw HttpError.unauthorized('userId is required for tenant-scoped access');
@@ -114,7 +121,7 @@ export async function createAsset(
       purchasePrice: data.purchasePrice ?? 0,
       purchasePriceNIS: data.purchasePriceNIS ?? undefined,
       purchaseExchangeRate: data.purchaseExchangeRate ?? undefined,
-      currentValue: data.currentValue ?? 0,
+      currentValue: effectiveCurrentValue(data),
     },
     include: includeAll,
   });
@@ -173,7 +180,7 @@ export async function updateAsset(
         purchaseExchangeRate: data.purchaseExchangeRate,
       }),
       ...(data.currentValue !== undefined && {
-        currentValue: data.currentValue,
+        currentValue: effectiveCurrentValue(data),
       }),
     },
     include: includeAll,

@@ -123,5 +123,27 @@ describe('Portfolio view', () => {
       expect.objectContaining({ id: 'p1' }),
     );
   });
-});
 
+  it('uses purchase price as value fallback for vacant assets without current value', () => {
+    render(
+      <Portfolio
+        properties={[
+          makeProps({
+            id: 'p3',
+            address: 'Vacant Land',
+            purchasePrice: 500_000,
+            marketValue: 0,
+          }),
+        ]}
+        transactions={[]}
+        onRefresh={onRefresh}
+        globalCurrency="NIS"
+        onSelectProperty={onSelectProperty}
+        lang="en"
+        onAddProperty={onAddProperty}
+      />,
+    );
+
+    expect(screen.getAllByText('₪500,000').length).toBeGreaterThan(0);
+  });
+});

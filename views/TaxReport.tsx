@@ -35,7 +35,8 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
     }, 0);
     
     const grossNoi = income - opExpenses;
-    const marketValueGlobal = currencyService.convert(property.marketValue, property.currency, globalCurrency);
+    const assetValue = property.marketValue > 0 ? property.marketValue : property.purchasePrice;
+    const marketValueGlobal = currencyService.convert(assetValue, property.currency, globalCurrency);
     const annualPropertyTax = marketValueGlobal * (property.propertyTaxRate / 100);
     const loanBalanceGlobal = currencyService.convert(property.loanBalance || 0, property.currency, globalCurrency);
     const annualMortgageInterest = loanBalanceGlobal * ((property.mortgageInterestRate || 0) / 100);

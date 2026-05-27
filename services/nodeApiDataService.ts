@@ -17,6 +17,13 @@ function mapCurrency(value: unknown): 'NIS' | 'USD' | 'EUR' {
   return value === 'NIS' || value === 'USD' || value === 'EUR' ? value : 'NIS';
 }
 
+function getEffectiveCurrentValue(currentValue: unknown, purchasePrice: unknown): number {
+  const current = Number(currentValue);
+  if (Number.isFinite(current) && current > 0) return current;
+  const purchase = Number(purchasePrice);
+  return Number.isFinite(purchase) ? purchase : 0;
+}
+
 function authHeaders(): HeadersInit {
   const token = getToken();
   return {
@@ -61,7 +68,7 @@ function mapAssetToProperty(a: any): Property {
     purchasePrice: a.purchasePrice ?? 0,
     purchasePriceNIS: a.purchasePriceNIS ?? undefined,
     purchaseExchangeRate: a.purchaseExchangeRate ?? undefined,
-    marketValue: a.currentValue ?? 0,
+    marketValue: getEffectiveCurrentValue(a.currentValue, a.purchasePrice),
     incomeTaxRate: 0,
     propertyTaxRate: 0,
     holdingCompany: primaryOwnerName || undefined,
@@ -232,7 +239,7 @@ export const nodeApiDataService = {
         purchasePrice: property.purchasePrice,
         purchasePriceNIS: property.purchasePriceNIS,
         purchaseExchangeRate: property.purchaseExchangeRate,
-        currentValue: property.marketValue,
+        currentValue: getEffectiveCurrentValue(property.marketValue, property.purchasePrice),
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -251,7 +258,7 @@ export const nodeApiDataService = {
         purchasePrice: property.purchasePrice,
         purchasePriceNIS: property.purchasePriceNIS,
         purchaseExchangeRate: property.purchaseExchangeRate,
-        currentValue: property.marketValue,
+        currentValue: getEffectiveCurrentValue(property.marketValue, property.purchasePrice),
       }),
     });
     const data = await res.json().catch(() => ({}));
