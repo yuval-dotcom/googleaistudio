@@ -138,6 +138,7 @@ function renderRoute(viewModel: AppViewModel) {
           onSave={viewModel.onRefreshData}
           lang={viewModel.lang}
           service={viewModel.activeService}
+          currentUser={viewModel.user}
           showServerLinks={viewModel.user?.source === 'node'}
           assetsCount={viewModel.properties.length}
         />

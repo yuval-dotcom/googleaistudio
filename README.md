@@ -16,6 +16,7 @@ View your app in AI Studio: https://ai.studio/apps/drive/1jviDTpVMtGV-uakToRHlml
 2. Copy [.env.example](.env.example) to `.env` and set the database/storage values when you want real Supabase persistence.
    - **DATABASE_URL** / **DIRECT_URL** – Supabase PostgreSQL for Prisma.
    - **JWT_SECRET** – required for real login sessions.
+   - **ADMIN_EMAILS** – optional comma-separated list of emails that should become admins.
    - **SUPABASE_URL** / **SUPABASE_SERVICE_ROLE_KEY** / **SUPABASE_STORAGE_BUCKET** – required for document uploads in Vercel.
    - **GEMINI_API_KEY** – optional server-side AI features.
 3. Run the app: `npm run dev`
@@ -98,6 +99,7 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
    - `DATABASE_URL` – חיבור למסד נתונים (ב-production עדיף PostgreSQL, לא SQLite).
    - `DIRECT_URL` – חיבור direct ל-PostgreSQL עבור Prisma migrate/introspection.
    - `JWT_SECRET` – מחרוזת סודית חזקה (לא להשאיר את ברירת המחדל).
+   - `ADMIN_EMAILS` – אופציונלי אך מומלץ: רשימת מיילים של מנהלים, מופרדת בפסיקים.
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` – חובה אם מעלים קבצים ב-Vercel. ה-bucket יכול להיות פרטי; האפליקציה יוצרת signed URLs זמניים.
    - `GEMINI_API_KEY` – אופציונלי, רק לפיצ'רים של AI.
    - `PORT` – (אופציונלי) פורט השרת, ברירת מחדל 3000.

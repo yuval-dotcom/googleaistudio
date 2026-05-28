@@ -1,3 +1,5 @@
+import type { UserRole } from '../types';
+
 /**
  * Auth against the Node backend (POST /api/auth/login, register, GET /api/auth/me).
  * Token is stored in localStorage under key node_auth_token.
@@ -22,6 +24,8 @@ export interface NodeUser {
   id: string;
   email: string;
   name?: string | null;
+  role?: UserRole;
+  createdAt?: string;
 }
 
 export async function register(email: string, password: string, name?: string): Promise<{ user: NodeUser; token: string }> {

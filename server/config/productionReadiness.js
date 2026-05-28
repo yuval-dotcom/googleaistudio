@@ -1,6 +1,6 @@
 const REQUIRED_ENV = ['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET'];
 const STORAGE_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_STORAGE_BUCKET'];
-const OPTIONAL_ENV = ['GEMINI_API_KEY'];
+const OPTIONAL_ENV = ['GEMINI_API_KEY', 'ADMIN_EMAILS'];
 
 function hasUsableValue(value) {
   if (typeof value !== 'string') return false;
@@ -29,6 +29,7 @@ export function getProductionReadiness(env = process.env) {
     auth: {
       configured: hasUsableValue(env.JWT_SECRET),
       strongSecret: !weakJwtSecret,
+      adminEmailsConfigured: hasUsableValue(env.ADMIN_EMAILS),
     },
     storage: {
       configured: missingStorage.length === 0,

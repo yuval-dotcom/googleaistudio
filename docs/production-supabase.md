@@ -75,10 +75,17 @@ npm run db:migrate:deploy
 - `DATABASE_URL`
 - `DIRECT_URL`
 - `JWT_SECRET`
+- `ADMIN_EMAILS`
 - `SUPABASE_URL`
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPABASE_STORAGE_BUCKET`
 - `GEMINI_API_KEY` אם רוצים AI
+
+שים את המייל שלך ב־`ADMIN_EMAILS` כדי שמסך ניהול המשתמשים ייפתח עבורך, למשל:
+
+```text
+ADMIN_EMAILS=you@example.com
+```
 
 אחרי deploy פתח:
 

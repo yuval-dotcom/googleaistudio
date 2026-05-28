@@ -7,6 +7,9 @@ vi.mock('../../../server/services/authService.js', () => ({
   verifyPassword: vi.fn(),
   findUserById: vi.fn(),
   listUsers: vi.fn(),
+  resetPasswordById: vi.fn(),
+  updateUserRole: vi.fn(),
+  deleteUserById: vi.fn(),
 }));
 vi.mock('../../../server/middleware/authMiddleware.js', () => ({
   createToken: vi.fn(() => Promise.resolve('fake-jwt')),
@@ -46,12 +49,13 @@ describe('authController', () => {
     });
 
     it('returns 201 and user+token on success', async () => {
-      authService.createUser.mockResolvedValue({ id: '1', email: 'a@b.com', name: null });
+      authService.createUser.mockResolvedValue({ id: '1', email: 'a@b.com', name: null, role: 'PARTNER' });
       const req = { body: { email: 'a@b.com', password: '123456' } };
       const res = mockRes();
       await authController.register(req, res);
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith({ user: { id: '1', email: 'a@b.com', name: null }, token: 'fake-jwt' });
+      expect(authMiddleware.createToken).toHaveBeenCalledWith({ userId: '1', email: 'a@b.com', role: 'PARTNER' });
+      expect(res.json).toHaveBeenCalledWith({ user: { id: '1', email: 'a@b.com', name: null, role: 'PARTNER' }, token: 'fake-jwt' });
     });
 
     it('returns 409 when EMAIL_IN_USE', async () => {
@@ -93,12 +97,13 @@ describe('authController', () => {
 
     it('returns user and token on success', async () => {
       authService.findUserByEmail.mockResolvedValue({ id: '1', passwordHash: 'x' });
-      authService.verifyPassword.mockResolvedValue({ id: '1', email: 'a@b.com', name: 'A' });
+      authService.verifyPassword.mockResolvedValue({ id: '1', email: 'a@b.com', name: 'A', role: 'ADMIN' });
       const req = { body: { email: 'a@b.com', password: '123456' } };
       const res = mockRes();
       await authController.login(req, res);
       expect(res.status).not.toHaveBeenCalledWith(401);
-      expect(res.json).toHaveBeenCalledWith({ user: { id: '1', email: 'a@b.com', name: 'A' }, token: 'fake-jwt' });
+      expect(authMiddleware.createToken).toHaveBeenCalledWith({ userId: '1', email: 'a@b.com', role: 'ADMIN' });
+      expect(res.json).toHaveBeenCalledWith({ user: { id: '1', email: 'a@b.com', name: 'A', role: 'ADMIN' }, token: 'fake-jwt' });
     });
   });
 
@@ -123,26 +128,39 @@ describe('authController', () => {
   });
 
   describe('listUsers', () => {
-    it('returns 404 in production', async () => {
-      const prev = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'production';
-      const req = {};
-      const res = mockRes();
-      await authController.listUsers(req, res);
-      expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.json).toHaveBeenCalledWith({ error: 'Not available in production' });
-      process.env.NODE_ENV = prev;
-    });
-
-    it('returns users list in non-production', async () => {
-      const prev = process.env.NODE_ENV;
-      process.env.NODE_ENV = 'test';
+    it('returns users list for admin route', async () => {
       authService.listUsers.mockResolvedValue([{ id: '1', email: 'a@b.com' }]);
       const req = {};
       const res = mockRes();
       await authController.listUsers(req, res);
       expect(res.json).toHaveBeenCalledWith([{ id: '1', email: 'a@b.com' }]);
-      process.env.NODE_ENV = prev;
+    });
+  });
+
+  describe('admin user actions', () => {
+    it('resets a password by user id', async () => {
+      const req = { params: { id: 'u1' }, body: { newPassword: '123456' } };
+      const res = mockRes();
+      await authController.resetUserPassword(req, res);
+      expect(authService.resetPasswordById).toHaveBeenCalledWith('u1', '123456');
+      expect(res.json).toHaveBeenCalledWith({ ok: true });
+    });
+
+    it('prevents self-demotion', async () => {
+      const req = { params: { id: 'u1' }, userId: 'u1', body: { role: 'PARTNER' } };
+      const res = mockRes();
+      await authController.updateUserRole(req, res);
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(authService.updateUserRole).not.toHaveBeenCalled();
+    });
+
+    it('deletes another user', async () => {
+      const req = { params: { id: 'u2' }, userId: 'u1' };
+      const res = { ...mockRes(), send: vi.fn() };
+      await authController.deleteUser(req, res);
+      expect(authService.deleteUserById).toHaveBeenCalledWith('u2');
+      expect(res.status).toHaveBeenCalledWith(204);
+      expect(res.send).toHaveBeenCalled();
     });
   });
 });

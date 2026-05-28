@@ -6,6 +6,8 @@ vi.mock('../../../server/db/prisma.js', () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       findMany: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
     },
   },
 }));
@@ -19,11 +21,20 @@ vi.mock('bcryptjs', () => ({
 
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../../server/db/prisma.js';
-import { createUser, findUserByEmail, verifyPassword, findUserById, listUsers } from '../../../server/services/authService.js';
+import {
+  createUser,
+  deleteUserById,
+  findUserByEmail,
+  findUserById,
+  listUsers,
+  updateUserRole,
+  verifyPassword,
+} from '../../../server/services/authService.js';
 
 describe('authService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    delete process.env.ADMIN_EMAILS;
   });
 
   describe('createUser', () => {
@@ -49,9 +60,37 @@ describe('authService', () => {
           email: 'test@example.com',
           passwordHash: 'hashed-pass',
           name: 'Yuval',
+          role: 'PARTNER',
         },
       });
-      expect(out).toEqual({ id: 'u1', email: 'test@example.com', name: 'Yuval' });
+      expect(out).toEqual({ id: 'u1', email: 'test@example.com', name: 'Yuval', role: 'PARTNER' });
+    });
+
+    it('creates admin user when email is configured in ADMIN_EMAILS', async () => {
+      process.env.ADMIN_EMAILS = 'owner@example.com';
+      prisma.user.findUnique.mockResolvedValue(null);
+      bcrypt.hash.mockResolvedValue('hashed-pass');
+      prisma.user.create.mockResolvedValue({
+        id: 'admin-1',
+        email: 'owner@example.com',
+        name: null,
+        role: 'ADMIN',
+      });
+
+      const out = await createUser({
+        email: 'owner@example.com',
+        password: 'secret123',
+      });
+
+      expect(prisma.user.create).toHaveBeenCalledWith({
+        data: {
+          email: 'owner@example.com',
+          passwordHash: 'hashed-pass',
+          name: null,
+          role: 'ADMIN',
+        },
+      });
+      expect(out.role).toBe('ADMIN');
     });
 
     it('throws EMAIL_IN_USE when email already exists', async () => {
@@ -76,7 +115,7 @@ describe('authService', () => {
     it('returns safe user when password is valid', async () => {
       bcrypt.compare.mockResolvedValue(true);
       const out = await verifyPassword({ id: 'u1', email: 'a@b.com', name: 'A', passwordHash: 'x' }, '123456');
-      expect(out).toEqual({ id: 'u1', email: 'a@b.com', name: 'A' });
+      expect(out).toEqual({ id: 'u1', email: 'a@b.com', name: 'A', role: 'PARTNER' });
     });
 
     it('throws INVALID_CREDENTIALS when password is invalid', async () => {
@@ -89,24 +128,46 @@ describe('authService', () => {
 
   describe('findUserById', () => {
     it('uses select to return safe fields only', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A', createdAt: new Date() });
+      const createdAt = new Date();
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A', role: 'PARTNER', createdAt });
       await findUserById('u1');
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'u1' },
-        select: { id: true, email: true, name: true, createdAt: true },
+        select: { id: true, email: true, name: true, role: true, createdAt: true },
       });
     });
   });
 
   describe('listUsers', () => {
     it('returns ordered user list with safe fields', async () => {
-      prisma.user.findMany.mockResolvedValue([{ id: 'u1', email: 'a@b.com' }]);
+      prisma.user.findMany.mockResolvedValue([{ id: 'u1', email: 'a@b.com', role: 'PARTNER' }]);
       const out = await listUsers();
       expect(prisma.user.findMany).toHaveBeenCalledWith({
-        select: { id: true, email: true, name: true, createdAt: true },
+        select: { id: true, email: true, name: true, role: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
       });
-      expect(out).toEqual([{ id: 'u1', email: 'a@b.com' }]);
+      expect(out).toEqual([{ id: 'u1', email: 'a@b.com', name: undefined, role: 'PARTNER' }]);
+    });
+  });
+
+  describe('updateUserRole', () => {
+    it('updates a user role', async () => {
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', role: 'PARTNER' });
+      prisma.user.update.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: null, role: 'ADMIN' });
+      const out = await updateUserRole('u1', 'ADMIN');
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { role: 'ADMIN' },
+      });
+      expect(out.role).toBe('ADMIN');
+    });
+  });
+
+  describe('deleteUserById', () => {
+    it('deletes a user after checking existence', async () => {
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
+      await deleteUserById('u1');
+      expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 'u1' } });
     });
   });
 });

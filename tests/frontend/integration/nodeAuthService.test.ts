@@ -107,11 +107,12 @@ describe('nodeAuthService', () => {
       setToken('some-token');
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ id: '1', email: 'a@b.com', name: 'A' }),
+        json: async () => ({ id: '1', email: 'a@b.com', name: 'A', role: 'ADMIN' }),
       }));
       const res = await getMe();
       expect(res).not.toBeNull();
       expect(res!.email).toBe('a@b.com');
+      expect(res!.role).toBe('ADMIN');
     });
   });
 });

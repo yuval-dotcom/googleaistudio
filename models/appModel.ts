@@ -7,6 +7,7 @@ import type {
   Property,
   PropertyDocument,
   Transaction,
+  UserRole,
   ViewState,
 } from '../types';
 
@@ -17,6 +18,7 @@ export interface AppUser {
   id: string;
   email?: string;
   name?: string | null;
+  role?: UserRole;
   source: AuthSource;
 }
 
@@ -115,5 +117,6 @@ export const toAppUser = (nodeUser: NodeUser, source: AuthSource): AppUser => ({
   id: nodeUser.id,
   email: nodeUser.email,
   name: nodeUser.name,
+  role: nodeUser.role,
   source,
 });

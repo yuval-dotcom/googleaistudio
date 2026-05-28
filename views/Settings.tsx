@@ -1,8 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Save, LogOut, RefreshCw, Loader2, User, Building2, Plus, Trash2, Server, ExternalLink } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, Save, LogOut, RefreshCw, Loader2, User, Building2, Plus, Trash2, Server, ExternalLink, ShieldCheck, KeyRound } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
-import { CurrencyCode, Language, Company } from '../types';
+import type { AppUser } from '../models/appModel';
+import { deleteAdminUser, listAdminUsers, resetAdminUserPassword, updateAdminUserRole, type AdminUser } from '../services/adminUserService';
+import { CurrencyCode, Language, Company, type UserRole } from '../types';
 import { t } from '../services/translationService';
 
 interface SettingsProps {
@@ -11,12 +13,13 @@ interface SettingsProps {
   onLogout: () => void;
   lang: Language;
   service: any;
+  currentUser: AppUser | null;
   /** When true, show links to server API and users list (app account) */
   showServerLinks?: boolean;
   assetsCount?: number;
 }
 
-export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, lang, service, showServerLinks, assetsCount = 0 }) => {
+export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, lang, service, currentUser, showServerLinks, assetsCount = 0 }) => {
   const [rates, setRates] = useState<Record<CurrencyCode, number>>({ NIS: 1, USD: 0, EUR: 0 });
   const [apiKey, setApiKey] = useState('570ec01f22a0486e89a0673bb26f3ecc');
   const [isSyncing, setIsSyncing] = useState(false);
@@ -26,14 +29,41 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   const [newCompanyName, setNewCompanyName] = useState('');
   const [newCompanyOwnership, setNewCompanyOwnership] = useState('100');
   const [isSavingCompany, setIsSavingCompany] = useState(false);
+  const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [resetPasswordByUser, setResetPasswordByUser] = useState<Record<string, string>>({});
+  const [savingUserId, setSavingUserId] = useState<string | null>(null);
+
+  const isAdmin = currentUser?.role === 'ADMIN';
+
+  const loadAdminUsers = useCallback(async () => {
+    if (!isAdmin) return;
+    setAdminLoading(true);
+    setAdminError(null);
+    try {
+      const users = await listAdminUsers();
+      setAdminUsers(users);
+    } catch (error: any) {
+      setAdminError(error.message || 'Failed to load users');
+    } finally {
+      setAdminLoading(false);
+    }
+  }, [isAdmin]);
 
   useEffect(() => {
     setRates(currencyService.getRates());
     const storedKey = localStorage.getItem('currency_api_key');
     if (storedKey) setApiKey(storedKey);
     
-    service.getCompanies().then(setCompanies);
+    if (service.getCompanies) {
+      service.getCompanies().then(setCompanies);
+    }
   }, [service]);
+
+  useEffect(() => {
+    void loadAdminUsers();
+  }, [loadAdminUsers]);
 
   const handleChange = (code: CurrencyCode, value: string) => {
     const num = parseFloat(value);
@@ -64,6 +94,54 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
       setCompanies(companies.filter(c => c.id !== id));
     } catch (e) {
       console.error(e);
+    }
+  };
+
+  const handleResetPassword = async (userId: string) => {
+    const newPassword = resetPasswordByUser[userId]?.trim();
+    if (!newPassword || newPassword.length < 6) {
+      setAdminError('Password must be at least 6 characters');
+      return;
+    }
+
+    setSavingUserId(userId);
+    setAdminError(null);
+    try {
+      await resetAdminUserPassword(userId, newPassword);
+      setResetPasswordByUser((prev) => ({ ...prev, [userId]: '' }));
+    } catch (error: any) {
+      setAdminError(error.message || 'Failed to reset password');
+    } finally {
+      setSavingUserId(null);
+    }
+  };
+
+  const handleRoleChange = async (userId: string, role: UserRole) => {
+    setSavingUserId(userId);
+    setAdminError(null);
+    try {
+      const updated = await updateAdminUserRole(userId, role);
+      setAdminUsers((prev) => prev.map((user) => (user.id === userId ? updated : user)));
+    } catch (error: any) {
+      setAdminError(error.message || 'Failed to update role');
+    } finally {
+      setSavingUserId(null);
+    }
+  };
+
+  const handleDeleteUser = async (user: AdminUser) => {
+    if (user.id === currentUser?.id) return;
+    if (!window.confirm(`Delete ${user.email}?`)) return;
+
+    setSavingUserId(user.id);
+    setAdminError(null);
+    try {
+      await deleteAdminUser(user.id);
+      setAdminUsers((prev) => prev.filter((item) => item.id !== user.id));
+    } catch (error: any) {
+      setAdminError(error.message || 'Failed to delete user');
+    } finally {
+      setSavingUserId(null);
     }
   };
 
@@ -178,6 +256,98 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                 <span>Users list (dev)</span>
                 <ExternalLink size={14} />
               </a>
+            </div>
+          </section>
+        )}
+
+        {/* Admin users */}
+        {isAdmin && (
+          <section className="estate-panel p-6 rounded-lg">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2 text-estate-navy">
+                <ShieldCheck size={18} />
+                <h3 className="font-black text-[10px] uppercase tracking-widest">Admin Users</h3>
+              </div>
+              <button
+                onClick={loadAdminUsers}
+                disabled={adminLoading}
+                aria-label="Refresh users"
+                className="h-8 w-8 rounded-full border border-[#ded6c8] bg-[#fbf8f1] text-estate-navy grid place-items-center disabled:opacity-50"
+              >
+                {adminLoading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+              </button>
+            </div>
+
+            {adminError && (
+              <p className="mb-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[11px] font-bold text-red-700">
+                {adminError}
+              </p>
+            )}
+
+            <div className="space-y-3">
+              {adminUsers.length === 0 && !adminLoading && (
+                <p className="text-[10px] text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-xl">
+                  No users found
+                </p>
+              )}
+
+              {adminUsers.map((appUser) => {
+                const isCurrentUser = appUser.id === currentUser?.id;
+                return (
+                  <div key={appUser.id} className="rounded-lg border border-[#e6ddcf] bg-[#fbf8f1] p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-black text-estate-ink">{appUser.email}</p>
+                        <p className="mt-1 text-[9px] font-black uppercase text-brand-600">
+                          {appUser.role}{isCurrentUser ? ' · You' : ''}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={appUser.role}
+                          disabled={isCurrentUser || savingUserId === appUser.id}
+                          onChange={(event) => handleRoleChange(appUser.id, event.target.value as UserRole)}
+                          className="h-8 rounded-lg border border-[#d8ccba] bg-white px-2 text-[10px] font-black uppercase text-estate-ink disabled:opacity-50"
+                          aria-label={`Role for ${appUser.email}`}
+                        >
+                          <option value="PARTNER">Partner</option>
+                          <option value="ADMIN">Admin</option>
+                        </select>
+                        <button
+                          onClick={() => handleDeleteUser(appUser)}
+                          disabled={isCurrentUser || savingUserId === appUser.id}
+                          aria-label={`Delete ${appUser.email}`}
+                          className="h-8 w-8 rounded-lg border border-red-100 bg-white text-red-500 grid place-items-center disabled:opacity-30"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex gap-2">
+                      <div className="relative flex-1">
+                        <KeyRound size={13} className="absolute left-3 top-2.5 text-estate-muted" />
+                        <input
+                          type="password"
+                          placeholder="New password"
+                          value={resetPasswordByUser[appUser.id] || ''}
+                          onChange={(event) =>
+                            setResetPasswordByUser((prev) => ({ ...prev, [appUser.id]: event.target.value }))
+                          }
+                          className="w-full rounded-lg border border-[#d8ccba] bg-white py-2 pl-8 pr-3 text-[11px] font-bold outline-none focus:border-estate-navy"
+                        />
+                      </div>
+                      <button
+                        onClick={() => handleResetPassword(appUser.id)}
+                        disabled={savingUserId === appUser.id}
+                        className="rounded-lg bg-estate-navy px-3 text-[10px] font-black uppercase text-[#fbf3df] disabled:opacity-50"
+                      >
+                        {savingUserId === appUser.id ? <Loader2 size={14} className="animate-spin" /> : 'Reset'}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </section>
         )}

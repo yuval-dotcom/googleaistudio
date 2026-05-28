@@ -43,7 +43,10 @@ app.get('/api', (req, res) => {
         'POST /api/auth/register': 'Register (body: email, password, name?) → { user, token }',
         'POST /api/auth/login': 'Login (body: email, password) → { user, token }',
         'GET /api/auth/me': 'Current user (Header: Authorization Bearer <token>)',
-        'GET /api/auth/users': 'List all users (dev only; 404 in production)',
+        'GET /api/auth/users': 'List users (admin only)',
+        'PATCH /api/auth/users/:id/password': 'Reset a user password (admin only)',
+        'PATCH /api/auth/users/:id/role': 'Update user role ADMIN/PARTNER (admin only)',
+        'DELETE /api/auth/users/:id': 'Delete user (admin only)',
       },
       health: {
         'GET /api/health': 'Production readiness checks without exposing secrets',
