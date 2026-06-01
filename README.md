@@ -83,8 +83,7 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
    - `GEMINI_API_KEY` רק אם בודקים AI.
 3. **בדיקת env:** `npm run check:prod-env`.
 4. **מסד נתונים:** `npm run db:generate` ואז `npm run db:migrate:deploy` (או `npx prisma db push` לפיתוח).
-5. **משתמש ל-seed:** צור משתמש אחת (הרשמה מהאפליקציה) או הוסף ידנית. אחר כך אפשר להריץ:
-   `npm run seed "data/mangeassests.xlsx" <האימייל-שלך>`
+5. **ייבוא Excel:** חבילת `xlsx` לא מותקנת כתלות production בגלל אזהרות אבטחה לא פתורות. אם צריך ייבוא נוסף, נריץ אותו ככלי מקומי זמני ומבוקר, לא כחלק מהאפליקציה הפרוסה.
 6. **טסטים:** `npm run test:run` – אם הכל עובר, הקוד והשירותים בסדר.
 7. **הרצה:** `npm run dev` – גלוש ל־http://localhost:3000, התחבר, ובדוק נכסים/תשואות/העלאות וכו'.
 

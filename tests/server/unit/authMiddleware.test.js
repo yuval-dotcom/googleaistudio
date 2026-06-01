@@ -1,7 +1,22 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { createToken, verifyToken, requireAuth } from '../../../server/middleware/authMiddleware.js';
 
+const originalEnv = {
+  JWT_SECRET: process.env.JWT_SECRET,
+  NODE_ENV: process.env.NODE_ENV,
+  VERCEL: process.env.VERCEL,
+};
+
 describe('authMiddleware', () => {
+  afterEach(() => {
+    if (originalEnv.JWT_SECRET === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = originalEnv.JWT_SECRET;
+    if (originalEnv.NODE_ENV === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = originalEnv.NODE_ENV;
+    if (originalEnv.VERCEL === undefined) delete process.env.VERCEL;
+    else process.env.VERCEL = originalEnv.VERCEL;
+  });
+
   describe('createToken and verifyToken', () => {
     it('creates token and verifies payload', async () => {
       const payload = { userId: 'u1', email: 'a@b.com' };
@@ -15,6 +30,29 @@ describe('authMiddleware', () => {
 
     it('verifyToken throws on invalid token', async () => {
       await expect(verifyToken('invalid')).rejects.toThrow();
+    });
+
+    it('rejects missing or weak JWT secret in production', async () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.VERCEL;
+      delete process.env.JWT_SECRET;
+
+      await expect(createToken({ userId: 'u1' })).rejects.toThrow(/JWT_SECRET/i);
+
+      process.env.JWT_SECRET = 'short-secret';
+      await expect(createToken({ userId: 'u1' })).rejects.toThrow(/JWT_SECRET/i);
+    });
+
+    it('allows a strong JWT secret in production', async () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.VERCEL;
+      process.env.JWT_SECRET = 'this-is-a-long-production-jwt-secret-12345';
+
+      const token = await createToken({ userId: 'u1', email: 'secure@example.com' });
+      const decoded = await verifyToken(token);
+
+      expect(decoded.userId).toBe('u1');
+      expect(decoded.email).toBe('secure@example.com');
     });
   });
 

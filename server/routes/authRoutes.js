@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import * as authController from '../controllers/authController.js';
 import { requireAdmin, requireAuth } from '../middleware/authMiddleware.js';
+import { requireRateLimit } from '../middleware/rateLimitMiddleware.js';
 
 const router = Router();
 
-router.post('/register', authController.register);
-router.post('/login', authController.login);
-router.post('/admin/reset-password', authController.adminResetPassword);
+router.post('/register', requireRateLimit, authController.register);
+router.post('/login', requireRateLimit, authController.login);
+router.post('/admin/reset-password', requireRateLimit, authController.adminResetPassword);
 router.get('/me', requireAuth, authController.me);
 router.get('/users', requireAuth, requireAdmin, authController.listUsers);
 router.patch('/users/:id/password', requireAuth, requireAdmin, authController.resetUserPassword);

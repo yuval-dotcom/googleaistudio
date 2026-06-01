@@ -14,6 +14,16 @@ describe('API', () => {
       expect(res.body.endpoints.ai).toBeDefined();
       expect(res.body.endpoints.health).toBeDefined();
     });
+
+    it('sets baseline security headers without exposing Express', async () => {
+      const res = await request(app).get('/api');
+
+      expect(res.headers['x-powered-by']).toBeUndefined();
+      expect(res.headers['x-content-type-options']).toBe('nosniff');
+      expect(res.headers['x-frame-options']).toBe('DENY');
+      expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+      expect(res.headers['permissions-policy']).toContain('camera=()');
+    });
   });
 
   describe('GET /api/health', () => {
@@ -102,6 +112,27 @@ describe('API', () => {
         .set('Content-Type', 'application/json')
         .send({});
       expect(res.status).toBe(400);
+    });
+
+    it('rate limits repeated login attempts from the same IP', async () => {
+      const ip = `203.0.113.${Date.now()}`;
+
+      for (let i = 0; i < 30; i += 1) {
+        const res = await request(app)
+          .post('/api/auth/login')
+          .set('Content-Type', 'application/json')
+          .set('X-Forwarded-For', ip)
+          .send({});
+        expect(res.status).toBe(400);
+      }
+
+      const blocked = await request(app)
+        .post('/api/auth/login')
+        .set('Content-Type', 'application/json')
+        .set('X-Forwarded-For', ip)
+        .send({});
+
+      expect(blocked.status).toBe(429);
     });
   });
 });

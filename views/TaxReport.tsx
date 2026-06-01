@@ -5,7 +5,24 @@ import { FileText, Globe, Calculator, Download } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
 import { t } from '../services/translationService';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
-import * as XLSX from 'xlsx'; // Uses importmap version
+
+type TaxReportExportRow = Record<string, string | number>;
+
+export function sanitizeCsvCell(value: unknown): string {
+  const raw = String(value ?? '');
+  const formulaSafe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+  return `"${formulaSafe.replace(/"/g, '""')}"`;
+}
+
+export function createCsv(rows: TaxReportExportRow[]): string {
+  if (rows.length === 0) return '\uFEFF';
+  const headers = Object.keys(rows[0]);
+  const lines = [
+    headers.map(sanitizeCsvCell).join(','),
+    ...rows.map((row) => headers.map((header) => sanitizeCsvCell(row[header])).join(',')),
+  ];
+  return `\uFEFF${lines.join('\r\n')}`;
+}
 
 interface TaxReportProps {
   properties: Property[];
@@ -59,20 +76,21 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
   const COLORS = ['#1f2a44', '#b99150', '#68745d', '#9b5744'];
 
   const handleExport = () => {
-    // 1. Prepare Data
     const data = breakdown.map(item => ({
       ...item,
       GrossNOI: currencyService.format(item.GrossNOI, globalCurrency),
       EstTax: currencyService.format(item.EstTax, globalCurrency)
     }));
-    
-    // 2. Create Sheet
-    const ws = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Tax Report");
-    
-    // 3. Download
-    XLSX.writeFile(wb, "Global_Tax_Report.xlsx");
+
+    const blob = new Blob([createCsv(data)], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Global_Tax_Report.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (

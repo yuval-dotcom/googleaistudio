@@ -1,21 +1,33 @@
 import { SignJWT, jwtVerify } from 'jose';
 import * as authService from '../services/authService.js';
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'dev-secret-change-in-production'
-);
+const DEV_JWT_SECRET = 'dev-secret-change-in-production';
 const EXPIRY = process.env.JWT_EXPIRY || '7d';
+
+function getJwtSecretValue() {
+  const secret = process.env.JWT_SECRET || DEV_JWT_SECRET;
+  const production = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
+  const weakSecret = !process.env.JWT_SECRET || secret === DEV_JWT_SECRET || String(secret).length < 32;
+  if (production && weakSecret) {
+    throw new Error('JWT_SECRET must be set to a strong value in production');
+  }
+  return secret;
+}
+
+function getJwtSecret() {
+  return new TextEncoder().encode(getJwtSecretValue());
+}
 
 export async function createToken(payload) {
   return new SignJWT(payload)
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime(EXPIRY)
-    .sign(SECRET);
+    .sign(getJwtSecret());
 }
 
 export async function verifyToken(token) {
-  const { payload } = await jwtVerify(token, SECRET);
+  const { payload } = await jwtVerify(token, getJwtSecret());
   return payload;
 }
 

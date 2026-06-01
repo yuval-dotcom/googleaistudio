@@ -29,8 +29,16 @@ const hasDist = fs.existsSync(distPath) && fs.existsSync(indexPath);
 
 // Create and configure the Express application
 export const app = express();
+app.disable('x-powered-by');
 
 // Global middleware
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  next();
+});
 app.use(express.json());
 
 // API overview – open http://localhost:3000/api in the browser to see all endpoints

@@ -4,7 +4,6 @@
  * All data is assigned to the user with the given email (must exist).
  */
 
-import XLSX from 'xlsx';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -62,6 +61,17 @@ function normalizeAssetTypeForSeed(typeVal, name) {
 }
 
 async function main() {
+  let XLSX;
+  try {
+    XLSX = (await import('xlsx')).default;
+  } catch (_error) {
+    console.error(
+      'Excel seed requires the xlsx package. It is not installed as a production dependency because the npm package currently has unresolved security advisories.'
+    );
+    console.error('For a one-time local import, install it temporarily in a throwaway branch or use the reviewed import script.');
+    process.exit(1);
+  }
+
   const xlsxPath = process.argv[2];
   const userEmail = process.argv[3];
   if (!xlsxPath || !userEmail) {

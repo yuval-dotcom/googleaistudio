@@ -49,6 +49,10 @@ export async function updateTransaction(id, data, userId = null) {
   if (userId != null) {
     const existing = await getTransactionById(id, userId);
     if (!existing) return null;
+    if (data.assetId != null) {
+      const targetAsset = await prisma.asset.findFirst({ where: { id: data.assetId, userId } });
+      if (!targetAsset) throw new Error('Asset not found');
+    }
   }
   return prisma.transaction.update({
     where: { id },

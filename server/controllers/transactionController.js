@@ -37,6 +37,7 @@ export async function update(req, res) {
     if (!updated) return res.status(404).json({ error: 'Transaction not found' });
     res.json(updated);
   } catch (err) {
+    if (err.message === 'Asset not found') return res.status(404).json({ error: err.message });
     res.status(500).json({ error: err.message || 'Server error' });
   }
 }
