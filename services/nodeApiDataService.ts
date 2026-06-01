@@ -39,11 +39,11 @@ function mapAssetToProperty(a: any): Property {
   const totalMonthlyPayment = loans.reduce((s: number, l: any) => s + (l.monthlyPayment ?? 0), 0);
   const ownerships = a.ownerships || [];
   const primaryOwnerName = ownerships[0]?.entityName || '';
-  const partners = ownerships.map((o: any) => ({
+  const partners = ownerships.map((o: any, index: number) => ({
     uid: o.id,
     name: o.entityName || '',
     percentage: Math.round((o.percentage ?? 0) * 100),
-    hasAccess: true,
+    hasAccess: index === 0,
   }));
   const units = (a.units || []).map((u: any) => {
     const contract = (u.contracts || [])[0];

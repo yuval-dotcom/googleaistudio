@@ -64,6 +64,34 @@ describe('nodeApiDataService', () => {
       expect(list[0].marketValue).toBe(500);
     });
 
+    it('marks only the primary ownership as the viewer ownership', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          {
+            id: 'a1',
+            name: 'Imported Asset',
+            type: 'Commercial',
+            currency: 'NIS',
+            purchasePrice: 100,
+            currentValue: 100,
+            ownerships: [
+              { id: 'own-1', entityName: 'Family Company', percentage: 0.4 },
+              { id: 'own-2', entityName: 'שותפים אחרים', percentage: 0.6 },
+            ],
+            units: [],
+          },
+        ],
+      }));
+
+      const list = await nodeApiDataService.getProperties();
+
+      expect(list[0].partners).toEqual([
+        { uid: 'own-1', name: 'Family Company', percentage: 40, hasAccess: true },
+        { uid: 'own-2', name: 'שותפים אחרים', percentage: 60, hasAccess: false },
+      ]);
+    });
+
     it('throws on 401', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
       await expect(nodeApiDataService.getProperties()).rejects.toThrow(/Unauthorized/i);

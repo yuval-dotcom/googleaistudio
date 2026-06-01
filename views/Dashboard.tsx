@@ -53,11 +53,17 @@ function getCountryCurrency(country: string, fallback: CurrencyCode): CurrencyCo
 }
 
 function getPartnerKey(partner: Partner): string {
-  return partner.uid || partner.name;
+  const nameKey = partner.name?.trim().toLowerCase();
+  return nameKey || partner.uid;
 }
 
 function getPartnerLabel(partner: Partner): string {
   return partner.name || partner.uid || 'Unnamed partner';
+}
+
+function isPlaceholderPartner(partner: Partner): boolean {
+  const name = partner.name?.trim();
+  return name === 'שותפים אחרים' || name?.toLowerCase() === 'other partners';
 }
 
 function isCompanyPartner(partner: Partner, company: Company): boolean {
@@ -68,6 +74,7 @@ function getAllPartners(properties: Property[]): Partner[] {
   const map = new Map<string, Partner>();
   properties.forEach((property) => {
     property.partners?.forEach((partner) => {
+      if (isPlaceholderPartner(partner)) return;
       const key = getPartnerKey(partner);
       if (!map.has(key)) map.set(key, partner);
     });

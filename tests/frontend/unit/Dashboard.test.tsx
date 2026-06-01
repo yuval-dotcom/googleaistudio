@@ -105,4 +105,40 @@ describe('Dashboard portfolio scope', () => {
 
     expect(screen.getAllByText('₪500,000').length).toBeGreaterThan(0);
   });
+
+  it('deduplicates partner scopes by name and hides placeholder partners', () => {
+    const properties: Property[] = [
+      makeProperty({
+        id: 'asset-1',
+        partners: [
+          { uid: 'ownership-1', name: 'Family Partner', percentage: 50, hasAccess: true },
+          { uid: 'ownership-2', name: 'Other partners', percentage: 50, hasAccess: false },
+        ],
+      }),
+      makeProperty({
+        id: 'asset-2',
+        partners: [
+          { uid: 'ownership-3', name: 'Family Partner', percentage: 40, hasAccess: true },
+          { uid: 'ownership-4', name: 'Other partners', percentage: 60, hasAccess: false },
+        ],
+      }),
+    ];
+
+    render(
+      <Dashboard
+        properties={properties}
+        transactions={transactions}
+        companies={[]}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    const scopeSelect = screen.getByLabelText('Portfolio view');
+    expect(within(scopeSelect).getAllByRole('option', { name: 'Partner: Family Partner' })).toHaveLength(1);
+    expect(within(scopeSelect).queryByRole('option', { name: 'Partner: Other partners' })).not.toBeInTheDocument();
+  });
 });
