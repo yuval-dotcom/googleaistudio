@@ -25,7 +25,6 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
   const [type, setType] = useState<PropertyType>('Residential');
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const [purchasePrice, setPurchasePrice] = useState('');
-  const [purchasePriceNIS, setPurchasePriceNIS] = useState('');
   const [purchaseExchangeRate, setPurchaseExchangeRate] = useState('');
   const [marketValue, setMarketValue] = useState('');
   const [incomeTaxRate, setIncomeTaxRate] = useState('25');
@@ -60,8 +59,15 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
       setType(property.type);
       setCurrency(property.currency);
       setPurchasePrice(property.purchasePrice.toString());
-      setPurchasePriceNIS(property.purchasePriceNIS?.toString() || '');
-      setPurchaseExchangeRate(property.purchaseExchangeRate?.toString() || '');
+      const inferredPurchaseRate =
+        property.purchasePrice > 0 && property.purchasePriceNIS
+          ? property.purchasePriceNIS / property.purchasePrice
+          : undefined;
+      setPurchaseExchangeRate(
+        property.purchaseExchangeRate?.toString() ||
+        inferredPurchaseRate?.toString() ||
+        (property.currency === 'NIS' ? '1' : '')
+      );
       setMarketValue(property.marketValue.toString());
       setIncomeTaxRate(property.incomeTaxRate.toString());
       setPropertyTaxRate(property.propertyTaxRate.toString());
@@ -106,6 +112,23 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
   const handleSave = async () => {
     const newErrors: string[] = [];
     if (!address.trim()) newErrors.push("Address is required.");
+
+    const purchasePriceValue = parseFloat(purchasePrice) || 0;
+    const purchaseExchangeRateValue = parseFloat(purchaseExchangeRate);
+    const effectivePurchaseExchangeRate =
+      currency === 'NIS'
+        ? 1
+        : Number.isFinite(purchaseExchangeRateValue) && purchaseExchangeRateValue > 0
+          ? purchaseExchangeRateValue
+          : undefined;
+
+    if (currency !== 'NIS' && purchasePriceValue > 0 && !effectivePurchaseExchangeRate) {
+      newErrors.push(
+        lang === 'he'
+          ? 'חובה להזין שער רכישה כדי לחשב את מחיר הקנייה בשקלים.'
+          : 'Purchase FX rate is required to calculate the NIS purchase basis.'
+      );
+    }
     
     const partnerTotal = partners.reduce((sum, p) => sum + (p.percentage || 0), 0);
     const grandTotal = myPercentage + partnerTotal;
@@ -123,31 +146,16 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
       ...partners
     ];
 
-    const purchasePriceValue = parseFloat(purchasePrice) || 0;
-    const purchasePriceNISValue = parseFloat(purchasePriceNIS);
-    const purchaseExchangeRateValue = parseFloat(purchaseExchangeRate);
-    const inferredExchangeRate =
-      purchasePriceValue > 0 && Number.isFinite(purchasePriceNISValue)
-        ? purchasePriceNISValue / purchasePriceValue
-        : undefined;
-    const effectivePurchaseExchangeRate = Number.isFinite(purchaseExchangeRateValue)
-      ? purchaseExchangeRateValue
-      : currency === 'NIS'
-        ? 1
-        : inferredExchangeRate;
     const marketValueValue = parseFloat(marketValue);
     const effectiveMarketValue = Number.isFinite(marketValueValue) && marketValueValue > 0
       ? marketValueValue
       : purchasePriceValue;
+    const calculatedPurchasePriceNIS = purchasePriceValue * (effectivePurchaseExchangeRate ?? 1);
     const payload: Omit<Property, 'id'> = {
       userId: 'user1',
       address, country, type, currency,
       purchasePrice: purchasePriceValue,
-      purchasePriceNIS: Number.isFinite(purchasePriceNISValue)
-        ? purchasePriceNISValue
-        : currency === 'NIS'
-          ? purchasePriceValue
-          : undefined,
+      purchasePriceNIS: calculatedPurchasePriceNIS,
       purchaseExchangeRate: effectivePurchaseExchangeRate,
       marketValue: effectiveMarketValue,
       incomeTaxRate: parseFloat(incomeTaxRate) || 0,
@@ -174,17 +182,25 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
   };
 
   const purchasePriceValue = parseFloat(purchasePrice) || 0;
-  const purchasePriceNISValue = parseFloat(purchasePriceNIS);
   const purchaseExchangeRateValue = parseFloat(purchaseExchangeRate);
+  const currentExchangeRate = currencyService.getRates()[currency];
   const currentPurchaseValueNIS = currencyService.convert(purchasePriceValue, currency, 'NIS');
+  const effectivePurchaseExchangeRate =
+    currency === 'NIS'
+      ? 1
+      : Number.isFinite(purchaseExchangeRateValue) && purchaseExchangeRateValue > 0
+        ? purchaseExchangeRateValue
+        : undefined;
   const historicalValueFromRate =
-    purchasePriceValue > 0 && Number.isFinite(purchaseExchangeRateValue)
-      ? purchasePriceValue * purchaseExchangeRateValue
+    purchasePriceValue > 0 && effectivePurchaseExchangeRate
+      ? purchasePriceValue * effectivePurchaseExchangeRate
       : undefined;
-  const purchaseNISBasis = Number.isFinite(purchasePriceNISValue)
-    ? purchasePriceNISValue
-    : historicalValueFromRate;
-  const purchaseFxDelta = purchaseNISBasis ? currentPurchaseValueNIS - purchaseNISBasis : 0;
+  const purchaseFxDelta = historicalValueFromRate ? currentPurchaseValueNIS - historicalValueFromRate : 0;
+  const purchaseFxRateChangePct =
+    currency !== 'NIS' && effectivePurchaseExchangeRate
+      ? ((currentExchangeRate - effectivePurchaseExchangeRate) / effectivePurchaseExchangeRate) * 100
+      : 0;
+  const formattedPurchaseFxRateChangePct = `${purchaseFxRateChangePct > 0 ? '+' : ''}${purchaseFxRateChangePct.toFixed(1)}%`;
 
   const handleDelete = async () => {
     if (!property?.id || typeof service.deleteProperty !== 'function') return;
@@ -362,11 +378,23 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{lang === 'he' ? 'מחיר קנייה' : 'Purchase Price'} ({currency})</label>
-              <input type="number" value={purchasePrice} onChange={e => setPurchasePrice(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-bold" />
+              <input
+                type="number"
+                value={purchasePrice}
+                onChange={e => setPurchasePrice(e.target.value)}
+                aria-label={lang === 'he' ? 'מחיר קנייה' : 'Purchase Price'}
+                className="w-full p-3 estate-input rounded-lg text-sm font-bold"
+              />
             </div>
             <div>
               <label className="text-[9px] font-black text-estate-muted uppercase mb-1 block">{lang === 'he' ? 'שווי נוכחי' : 'Current Value'} ({currency})</label>
-              <input type="number" value={marketValue} onChange={e => setMarketValue(e.target.value)} className="w-full p-3 estate-input rounded-lg text-sm font-bold" />
+              <input
+                type="number"
+                value={marketValue}
+                onChange={e => setMarketValue(e.target.value)}
+                aria-label={lang === 'he' ? 'שווי נוכחי' : 'Current Value'}
+                className="w-full p-3 estate-input rounded-lg text-sm font-bold"
+              />
               <p className="mt-1 text-[9px] font-bold text-estate-muted">
                 {lang === 'he' ? 'אם ריק, מחיר הקנייה ישמש כשווי הנכס.' : 'If empty, purchase price is used as the asset value.'}
               </p>
@@ -381,6 +409,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               step="0.0001"
               value={purchaseExchangeRate}
               onChange={e => setPurchaseExchangeRate(e.target.value)}
+              aria-label={lang === 'he' ? 'שער רכישה' : 'Purchase FX Rate'}
               className="w-full p-3 estate-input rounded-lg text-sm font-bold"
               placeholder={currency === 'NIS' ? '1' : `Current rate: ${currencyService.getRates()[currency]}`}
             />
@@ -391,21 +420,27 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
             </label>
             <input
               type="number"
-              value={purchasePriceNIS}
-              onChange={e => setPurchasePriceNIS(e.target.value)}
+              value={historicalValueFromRate ? Math.round(historicalValueFromRate).toString() : ''}
+              readOnly
+              aria-label={lang === 'he' ? 'מחיר קנייה בשקלים מחושב' : 'Calculated purchase price in NIS'}
               className="w-full p-3 bg-estate-panel rounded-lg border border-[#dcc8a5] text-sm font-bold"
-              placeholder="Example: 850000"
+              placeholder={lang === 'he' ? 'יחושב אוטומטית לפי מחיר ושער רכישה' : 'Calculated from purchase price and FX rate'}
             />
-            {currency !== 'NIS' && purchasePrice && purchasePriceNIS && (
+            <p className="mt-2 text-[10px] font-bold text-estate-muted">
+              {lang === 'he'
+                ? 'החישוב נעשה אוטומטית: מחיר קנייה במטבע מקומי × שער הרכישה.'
+                : 'Calculated automatically: local purchase price × purchase FX rate.'}
+            </p>
+            {currency !== 'NIS' && purchasePrice && historicalValueFromRate && (
               <p className={`mt-2 text-[10px] font-bold ${purchaseFxDelta < 0 ? 'text-red-600' : 'text-brand-700'}`}>
                 {lang === 'he' ? 'השפעת שער מט"ח לפי השערים של היום: ' : 'FX impact today vs purchase NIS basis: '}
-                {currencyService.format(purchaseFxDelta, 'NIS')}
+                {currencyService.format(purchaseFxDelta, 'NIS')} ({formattedPurchaseFxRateChangePct})
               </p>
             )}
             {currency !== 'NIS' && historicalValueFromRate && (
               <p className="mt-1 text-[10px] font-bold text-estate-muted">
-                {lang === 'he' ? 'בסיס שקלי לפי שער הרכישה: ' : 'NIS basis from purchase rate: '}
-                {currencyService.format(historicalValueFromRate, 'NIS')}
+                {lang === 'he' ? 'שער רכישה מול שער נוכחי: ' : 'Purchase rate vs current rate: '}
+                {effectivePurchaseExchangeRate?.toFixed(4)} → {currentExchangeRate.toFixed(4)}
               </p>
             )}
           </div>

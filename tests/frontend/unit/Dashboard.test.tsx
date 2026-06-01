@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Dashboard } from '../../../views/Dashboard';
+import { currencyService } from '../../../services/currencyService';
 import type { Company, Property, Transaction } from '../../../types';
 
 const makeProperty = (overrides: Partial<Property>): Property => ({
@@ -24,8 +25,13 @@ describe('Dashboard portfolio scope', () => {
   const setLang = vi.fn();
   const setView = vi.fn();
 
+  beforeEach(() => {
+    currencyService.resetRates();
+  });
+
   afterEach(() => {
     cleanup();
+    currencyService.resetRates();
     vi.clearAllMocks();
   });
 
@@ -223,5 +229,40 @@ describe('Dashboard portfolio scope', () => {
     const nisPanel = screen.getByLabelText('Current Value in NIS by Country');
     expect(within(nisPanel).getByText('₪1,125')).toBeInTheDocument();
     expect(within(nisPanel).getByText('₪810')).toBeInTheDocument();
+  });
+
+  it('shows FX gain or loss against the purchase exchange rate', () => {
+    const properties: Property[] = [
+      makeProperty({
+        id: 'germany-asset',
+        address: 'Germany Asset',
+        country: 'Germany',
+        currency: 'EUR',
+        purchasePrice: 200,
+        purchaseExchangeRate: 4.5,
+        purchasePriceNIS: 900,
+        marketValue: 200,
+      }),
+    ];
+
+    render(
+      <Dashboard
+        properties={properties}
+        transactions={transactions}
+        companies={[]}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    const fxPanel = screen.getByLabelText('FX Movement by Purchase Rate');
+    expect(within(fxPanel).getByText('Germany • EUR')).toBeInTheDocument();
+    expect(within(fxPanel).getByText('-10.0%')).toBeInTheDocument();
+    expect(within(fxPanel).getByText('-₪90')).toBeInTheDocument();
+    expect(within(fxPanel).getByText('4.5000')).toBeInTheDocument();
+    expect(within(fxPanel).getByText('4.0500')).toBeInTheDocument();
   });
 });

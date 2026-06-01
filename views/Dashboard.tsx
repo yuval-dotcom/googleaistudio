@@ -41,6 +41,16 @@ interface CountryValueRow {
   assetCount: number;
 }
 
+interface FxImpactRow {
+  country: string;
+  currency: CurrencyCode;
+  assetCount: number;
+  purchaseRate: number;
+  currentRate: number;
+  changePct: number;
+  impactNis: number;
+}
+
 function getCompanyKey(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -59,6 +69,10 @@ function getCountryCurrency(country: string, fallback: CurrencyCode): CurrencyCo
   if (normalized === 'USA') return 'USD';
   if (normalized === 'Germany') return 'EUR';
   return fallback;
+}
+
+function formatPercent(value: number): string {
+  return `${value > 0 ? '+' : ''}${value.toFixed(1)}%`;
 }
 
 function getPartnerKey(partner: Partner): string {
@@ -270,6 +284,66 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
     return Array.from(new Set(scopedProperties.map((p) => normalizeCountry(p.country)).filter(Boolean))).sort();
   }, [scopedProperties]);
 
+  const fxImpactByCountry = useMemo<FxImpactRow[]>(() => {
+    const rates = currencyService.getRates();
+    const map: Record<string, {
+      country: string;
+      currency: CurrencyCode;
+      assetCount: number;
+      purchaseNis: number;
+      currentNis: number;
+      weightedPurchaseRate: number;
+      localPurchaseValue: number;
+    }> = {};
+
+    scopedProperties.forEach((property) => {
+      if (property.currency === 'NIS' || property.purchasePrice <= 0) return;
+      const purchaseRate = property.purchaseExchangeRate;
+      if (!purchaseRate || purchaseRate <= 0) return;
+      const currentRate = rates[property.currency];
+      if (!currentRate || currentRate <= 0) return;
+
+      const scopePercentage = getScopeShare(property, selectedScope);
+      const scopedPurchaseValue = property.purchasePrice * (scopePercentage / 100);
+      if (scopedPurchaseValue <= 0) return;
+
+      const country = normalizeCountry(property.country);
+      const key = `${country}:${property.currency}`;
+      if (!map[key]) {
+        map[key] = {
+          country,
+          currency: property.currency,
+          assetCount: 0,
+          purchaseNis: 0,
+          currentNis: 0,
+          weightedPurchaseRate: 0,
+          localPurchaseValue: 0,
+        };
+      }
+
+      map[key].assetCount += 1;
+      map[key].purchaseNis += scopedPurchaseValue * purchaseRate;
+      map[key].currentNis += scopedPurchaseValue * currentRate;
+      map[key].weightedPurchaseRate += purchaseRate * scopedPurchaseValue;
+      map[key].localPurchaseValue += scopedPurchaseValue;
+    });
+
+    return Object.values(map)
+      .map((row) => {
+        const impactNis = row.currentNis - row.purchaseNis;
+        return {
+          country: row.country,
+          currency: row.currency,
+          assetCount: row.assetCount,
+          purchaseRate: row.localPurchaseValue > 0 ? row.weightedPurchaseRate / row.localPurchaseValue : 0,
+          currentRate: rates[row.currency],
+          changePct: row.purchaseNis > 0 ? (impactNis / row.purchaseNis) * 100 : 0,
+          impactNis,
+        };
+      })
+      .sort((a, b) => Math.abs(b.impactNis) - Math.abs(a.impactNis));
+  }, [scopedProperties, selectedScope]);
+
   const performanceCurrency: CurrencyCode = useMemo(() => {
     if (performanceCountry !== 'All') {
       const sample = scopedProperties.find((p) => normalizeCountry(p.country) === performanceCountry);
@@ -353,6 +427,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
   const nisByCountrySubtitle = lang === 'he'
     ? 'לפי שערי המטבע שהגדרת בהגדרות'
     : 'Based on the exchange rates configured in settings';
+  const fxImpactTitle = lang === 'he' ? 'השפעת שערי מטבע' : 'FX Movement by Purchase Rate';
+  const fxImpactSubtitle = lang === 'he'
+    ? 'השוואה בין שער הרכישה לשער הנוכחי על בסיס מחיר הקנייה'
+    : 'Purchase exchange rate compared with the current rate, based on purchase price';
 
   const handleGenerateInsight = async () => {
     if (scopedProperties.length === 0 || isAnalyzing) return;
@@ -682,6 +760,61 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
             ))}
           </div>
         </div>
+
+        {fxImpactByCountry.length > 0 && (
+          <div className="estate-panel rounded-lg p-4" aria-label={fxImpactTitle}>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[9px] font-black uppercase text-brand-600">{fxImpactTitle}</p>
+                <p className="mt-1 text-[10px] font-bold text-estate-muted">{fxImpactSubtitle}</p>
+              </div>
+              <div className="rounded-full border border-[#d8ccba] bg-[#f9f4ea] px-3 py-1 text-[9px] font-black text-estate-ink">
+                FX
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {fxImpactByCountry.map((item) => {
+                const positive = item.impactNis >= 0;
+                return (
+                  <div key={`${item.country}-${item.currency}`} className="rounded-lg border border-[#e6ddcf] bg-[#fffdf7] p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-black text-estate-ink">{item.country} • {item.currency}</p>
+                        <p className="mt-1 text-[9px] font-bold uppercase text-estate-muted">
+                          {item.assetCount} {item.assetCount === 1 ? 'asset' : 'assets'}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className={`text-sm font-black ${positive ? 'text-brand-700' : 'text-red-600'}`}>
+                          {formatPercent(item.changePct)}
+                        </p>
+                        <p className={`mt-1 text-[10px] font-black ${positive ? 'text-brand-700' : 'text-red-600'}`}>
+                          {currencyService.format(item.impactNis, 'NIS')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-md bg-[#f4efe5] px-3 py-2">
+                        <p className="text-[8px] font-black uppercase text-estate-muted">
+                          {lang === 'he' ? 'שער רכישה' : 'Purchase rate'}
+                        </p>
+                        <p className="mt-1 text-[11px] font-black text-estate-ink">{item.purchaseRate.toFixed(4)}</p>
+                      </div>
+                      <div className="rounded-md bg-[#f4efe5] px-3 py-2">
+                        <p className="text-[8px] font-black uppercase text-estate-muted">
+                          {lang === 'he' ? 'שער נוכחי' : 'Current rate'}
+                        </p>
+                        <p className="mt-1 text-[11px] font-black text-estate-ink">{item.currentRate.toFixed(4)}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
