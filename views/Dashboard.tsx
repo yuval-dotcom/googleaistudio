@@ -32,6 +32,15 @@ interface DashboardScopeOption {
   partner?: Partner;
 }
 
+interface CountryValueRow {
+  name: string;
+  currency: CurrencyCode;
+  value: number;
+  purchaseValue: number;
+  valueNis: number;
+  assetCount: number;
+}
+
 function getCompanyKey(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -233,21 +242,28 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
       .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   }, [scopedTransactions, scopedProperties, selectedScope]);
 
-  const countryData = useMemo(() => {
-    const map: Record<string, { currency: CurrencyCode; value: number }> = {};
+  const countryData = useMemo<CountryValueRow[]>(() => {
+    const map: Record<string, { currency: CurrencyCode; value: number; purchaseValue: number; valueNis: number; assetCount: number }> = {};
     scopedProperties.forEach(p => {
       const countryKey = normalizeCountry(p.country);
       const targetCurrency = getCountryCurrency(countryKey, p.currency);
       const scopePercentage = getScopeShare(p, selectedScope);
-      const val = currencyService.convert(getPropertyDisplayValue(p) * (scopePercentage / 100), p.currency, targetCurrency);
+      const scopedCurrentValue = getPropertyDisplayValue(p) * (scopePercentage / 100);
+      const scopedPurchaseValue = p.purchasePrice * (scopePercentage / 100);
+      const val = currencyService.convert(scopedCurrentValue, p.currency, targetCurrency);
+      const purchaseValue = currencyService.convert(scopedPurchaseValue, p.currency, targetCurrency);
+      const valueNis = currencyService.convert(scopedCurrentValue, p.currency, 'NIS');
       if (!map[countryKey]) {
-        map[countryKey] = { currency: targetCurrency, value: 0 };
+        map[countryKey] = { currency: targetCurrency, value: 0, purchaseValue: 0, valueNis: 0, assetCount: 0 };
       }
       map[countryKey].value += val;
+      map[countryKey].purchaseValue += purchaseValue;
+      map[countryKey].valueNis += valueNis;
+      map[countryKey].assetCount += 1;
     });
     return Object.entries(map)
-      .map(([country, data]) => ({ name: country, currency: data.currency, value: data.value }))
-      .sort((a, b) => b.value - a.value);
+      .map(([country, data]) => ({ name: country, currency: data.currency, value: data.value, purchaseValue: data.purchaseValue, valueNis: data.valueNis, assetCount: data.assetCount }))
+      .sort((a, b) => b.valueNis - a.valueNis);
   }, [scopedProperties, selectedScope]);
 
   const allCountries = useMemo(() => {
@@ -331,6 +347,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
   }, [monthlyCashFlowByCountry, globalCurrency]);
   const countryCount = countryData.length;
   const nextLease = expiringLeases[0];
+  const countryCurrencyTitle = lang === 'he' ? 'מדינות ומטבע השקעה' : 'Country Currency';
+  const countryCurrencySubtitle = lang === 'he' ? 'שווי נוכחי במטבע המקומי' : 'Current value in local currency';
+  const nisByCountryTitle = lang === 'he' ? 'שווי כיום בשקלים לפי מדינת השקעה' : 'Current Value in NIS by Country';
+  const nisByCountrySubtitle = lang === 'he'
+    ? 'לפי שערי המטבע שהגדרת בהגדרות'
+    : 'Based on the exchange rates configured in settings';
 
   const handleGenerateInsight = async () => {
     if (scopedProperties.length === 0 || isAnalyzing) return;
@@ -555,19 +577,22 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
           <div className="estate-panel rounded-lg p-4">
            <div className="flex items-center gap-2 mb-3 w-full">
              <Globe size={14} className="text-estate-sage" />
-             <h3 className="font-black text-[9px] text-estate-muted uppercase">{t('regions', lang)}</h3>
+             <h3 className="font-black text-[9px] text-estate-muted uppercase">{countryCurrencyTitle}</h3>
            </div>
            <div className="space-y-1 max-h-[140px] overflow-y-auto no-scrollbar mt-2">
              {countryData.map((item, i) => (
-               <div key={item.name} className="flex items-center justify-between gap-1">
+               <div key={item.name} className="flex items-center justify-between gap-2">
                  <div className="flex items-center gap-1.5 min-w-0">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
                     <span className="text-[8px] font-bold text-estate-ink truncate">{item.name}</span>
                  </div>
-                 <span className="text-[8px] font-black text-estate-muted shrink-0">{currencyService.format(currencyService.convert(item.value, item.currency, globalCurrency), globalCurrency)}</span>
+                 <span className="text-[8px] font-black text-estate-muted shrink-0">
+                   {currencyService.format(item.value, item.currency)}
+                 </span>
                </div>
              ))}
            </div>
+           <p className="mt-3 text-[8px] font-bold text-estate-muted">{countryCurrencySubtitle}</p>
           </div>
 
           <div className="estate-panel rounded-lg p-4 flex flex-col min-h-[160px]">
@@ -612,6 +637,49 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                 <span className="text-[8px] font-black uppercase text-estate-muted">Exp</span>
              </div>
           </div>
+          </div>
+        </div>
+
+        <div className="estate-panel rounded-lg p-4" aria-label={nisByCountryTitle}>
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <p className="text-[9px] font-black uppercase text-brand-600">{nisByCountryTitle}</p>
+              <p className="mt-1 text-[10px] font-bold text-estate-muted">{nisByCountrySubtitle}</p>
+            </div>
+            <div className="rounded-full border border-[#d8ccba] bg-[#f9f4ea] px-3 py-1 text-[9px] font-black text-estate-ink">
+              NIS
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {countryData.map((item) => (
+              <div key={item.name} className="rounded-lg border border-[#e6ddcf] bg-[#fffdf7] p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-black text-estate-ink">{item.name}</p>
+                    <p className="mt-1 text-[9px] font-bold uppercase text-estate-muted">
+                      {item.assetCount} {item.assetCount === 1 ? 'asset' : 'assets'} • {item.currency}
+                    </p>
+                  </div>
+                  <p className="shrink-0 text-sm font-black text-estate-ink">{currencyService.format(item.valueNis, 'NIS')}</p>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="rounded-md bg-[#f4efe5] px-3 py-2">
+                    <p className="text-[8px] font-black uppercase text-estate-muted">
+                      {lang === 'he' ? 'שווי במטבע מקומי' : 'Local value'}
+                    </p>
+                    <p className="mt-1 text-[11px] font-black text-estate-ink">{currencyService.format(item.value, item.currency)}</p>
+                  </div>
+                  <div className="rounded-md bg-[#f4efe5] px-3 py-2">
+                    <p className="text-[8px] font-black uppercase text-estate-muted">
+                      {lang === 'he' ? 'מחיר קנייה במטבע מקומי' : 'Purchase base'}
+                    </p>
+                    <p className="mt-1 text-[11px] font-black text-estate-ink">{currencyService.format(item.purchaseValue, item.currency)}</p>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

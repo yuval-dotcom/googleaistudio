@@ -174,4 +174,54 @@ describe('Dashboard portfolio scope', () => {
 
     expect(screen.getAllByText('₪1,000').length).toBeGreaterThan(0);
   });
+
+  it('shows country values in local investment currency and NIS', () => {
+    const properties: Property[] = [
+      makeProperty({
+        id: 'israel-asset',
+        address: 'Israel Asset',
+        country: 'Israel',
+        currency: 'NIS',
+        purchasePrice: 800,
+        marketValue: 1_000,
+      }),
+      makeProperty({
+        id: 'germany-asset',
+        address: 'Germany Asset',
+        country: 'Germany',
+        currency: 'EUR',
+        purchasePrice: 150,
+        marketValue: 200,
+      }),
+      makeProperty({
+        id: 'usa-asset',
+        address: 'USA Asset',
+        country: 'USA',
+        currency: 'USD',
+        purchasePrice: 250,
+        marketValue: 300,
+      }),
+    ];
+
+    render(
+      <Dashboard
+        properties={properties}
+        transactions={transactions}
+        companies={[]}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    expect(screen.getAllByText('$300').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('€200').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('₪1,000').length).toBeGreaterThan(0);
+
+    const nisPanel = screen.getByLabelText('Current Value in NIS by Country');
+    expect(within(nisPanel).getByText('₪1,125')).toBeInTheDocument();
+    expect(within(nisPanel).getByText('₪810')).toBeInTheDocument();
+  });
 });
