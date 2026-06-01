@@ -64,6 +64,21 @@ describe('nodeApiDataService', () => {
       expect(list[0].marketValue).toBe(500);
     });
 
+    it('maps Prisma enum asset types to UI property types', async () => {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { id: 'a1', name: 'Commercial Asset', type: 'COMMERCIAL', currency: 'NIS', purchasePrice: 100, currentValue: 100 },
+          { id: 'a2', name: 'Land Asset', type: 'LAND', currency: 'NIS', purchasePrice: 100, currentValue: 100 },
+          { id: 'a3', name: 'Foreign Asset', type: 'FOREIGN', currency: 'NIS', purchasePrice: 100, currentValue: 100 },
+        ],
+      }));
+
+      const list = await nodeApiDataService.getProperties();
+
+      expect(list.map((property) => property.type)).toEqual(['Commercial', 'Land', 'Foreign']);
+    });
+
     it('marks only the primary ownership as the viewer ownership', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
         ok: true,

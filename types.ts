@@ -3,7 +3,7 @@ export type CurrencyCode = 'NIS' | 'USD' | 'EUR';
 export type Language = 'en' | 'he';
 export type UserRole = 'ADMIN' | 'PARTNER';
 
-export type PropertyType = 'Residential' | 'Commercial' | 'Logistics' | 'Shop';
+export type PropertyType = 'Residential' | 'Commercial' | 'Logistics' | 'Shop' | 'Land' | 'Foreign' | 'Pension Fund';
 
 export interface Company {
   id: string;

@@ -139,10 +139,8 @@ function getScopeShare(property: Property, option: DashboardScopeOption): number
       property.holdingCompany === option.company.id ||
       property.holdingCompany === option.company.name ||
       getCompanyKey(propertyCompanyName) === getCompanyKey(option.company.name);
-    const companyAssetShare =
-      property.partners?.find((partner) => isCompanyPartner(partner, option.company!))?.percentage ??
-      (companyMatches ? 100 : 0);
-    return (companyAssetShare * option.company.userOwnership) / 100;
+    const hasCompanyOwnership = property.partners?.some((partner) => isCompanyPartner(partner, option.company!));
+    return companyMatches || hasCompanyOwnership ? 100 : 0;
   }
   if (option.type === 'partner') {
     const partnerKey = option.partner ? getPartnerKey(option.partner) : '';

@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Card } from '../components/Card';
 import { Property, Transaction, CurrencyCode, PropertyType, Language, ViewState } from '../types';
 import { Building2, Plus, ArrowRight, Home, MapPin, Layers, Briefcase } from 'lucide-react';
@@ -40,8 +40,26 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
     new Set(properties.map((p) => getOwnerName(p)).filter(Boolean))
   );
 
+  const normalizeType = (type: unknown): PropertyType => {
+    const normalized = String(type || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+    if (normalized === 'residential') return 'Residential';
+    if (normalized === 'commercial') return 'Commercial';
+    if (normalized === 'shop') return 'Shop';
+    if (normalized === 'logistics') return 'Logistics';
+    if (normalized === 'land') return 'Land';
+    if (normalized === 'foreign') return 'Foreign';
+    if (normalized === 'pension fund' || normalized === 'pension') return 'Pension Fund';
+    return 'Commercial';
+  };
+
+  const typeOptions = useMemo(() => {
+    const preferred: PropertyType[] = ['Residential', 'Commercial', 'Shop', 'Land', 'Foreign', 'Logistics', 'Pension Fund'];
+    const existing = new Set(properties.map((property) => normalizeType(property.type)));
+    return preferred.filter((type) => existing.has(type));
+  }, [properties]);
+
   const filteredByType =
-    filterType === 'All' ? properties : properties.filter((p) => p.type === filterType);
+    filterType === 'All' ? properties : properties.filter((p) => normalizeType(p.type) === filterType);
 
   const filteredProperties = filteredByType.filter((p) => {
     if (ownerFilter === 'All') return true;
@@ -134,7 +152,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
 
       {/* Filter Bar */}
       <div className="flex overflow-x-auto space-x-2 gap-2 mb-6 no-scrollbar pb-2">
-         {['All', 'Residential', 'Commercial', 'Shop'].map(type => (
+         {['All', ...typeOptions].map(type => (
            <button
              key={type}
              onClick={() => setFilterType(type as any)}
@@ -152,6 +170,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
         <select
           value={ownerFilter}
           onChange={(e) => setOwnerFilter(e.target.value)}
+          aria-label={uiText.ownerFilter}
           className="w-full p-3 estate-input rounded-lg font-medium text-estate-ink outline-none"
         >
           <option value="All">{uiText.allOwners}</option>

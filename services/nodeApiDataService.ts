@@ -3,7 +3,7 @@
  * Maps API responses to the frontend Property / Transaction shapes.
  */
 
-import type { Property, Transaction, Company, DealWithMetrics } from '../types';
+import type { Property, Transaction, Company, DealWithMetrics, PropertyType } from '../types';
 import { getToken } from './nodeAuthService';
 
 const API = '';
@@ -15,6 +15,18 @@ function toAbsoluteUrl(url: string): string {
 
 function mapCurrency(value: unknown): 'NIS' | 'USD' | 'EUR' {
   return value === 'NIS' || value === 'USD' || value === 'EUR' ? value : 'NIS';
+}
+
+function mapPropertyType(value: unknown): PropertyType {
+  const normalized = String(value || '').trim().toLowerCase().replace(/[_-]+/g, ' ');
+  if (normalized === 'residential') return 'Residential';
+  if (normalized === 'commercial') return 'Commercial';
+  if (normalized === 'shop') return 'Shop';
+  if (normalized === 'logistics') return 'Logistics';
+  if (normalized === 'land') return 'Land';
+  if (normalized === 'foreign') return 'Foreign';
+  if (normalized === 'pension fund' || normalized === 'pension') return 'Pension Fund';
+  return 'Commercial';
 }
 
 function getEffectiveCurrentValue(currentValue: unknown, purchasePrice: unknown): number {
@@ -63,7 +75,7 @@ function mapAssetToProperty(a: any): Property {
     userId: a.userId || '',
     address: a.name || '',
     country: a.country || 'Israel',
-    type: a.type || 'Commercial',
+    type: mapPropertyType(a.type),
     currency: mapCurrency(a.currency),
     purchasePrice: a.purchasePrice ?? 0,
     purchasePriceNIS: a.purchasePriceNIS ?? undefined,

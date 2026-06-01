@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+import { cleanup, render, screen, fireEvent } from '@testing-library/react';
 import { Portfolio } from '../../../views/Portfolio';
 import type { Property, Transaction } from '../../../types';
 
@@ -28,6 +28,10 @@ describe('Portfolio view', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   const properties: Property[] = [
@@ -102,6 +106,59 @@ describe('Portfolio view', () => {
 
     const londonMatchesAfter = screen.getAllByText(/London Office/);
     expect(londonMatchesAfter.length).toBeGreaterThan(0);
+  });
+
+  it('filters API enum property types after normalizing them for the UI', () => {
+    render(
+      <Portfolio
+        properties={[
+          makeProps({ id: 'p1', address: 'Imported Shop', type: 'COMMERCIAL' as any }),
+          makeProps({ id: 'p2', address: 'Imported Home', type: 'RESIDENTIAL' as any }),
+        ]}
+        transactions={transactions}
+        onRefresh={onRefresh}
+        globalCurrency="NIS"
+        onSelectProperty={onSelectProperty}
+        lang="en"
+        onAddProperty={onAddProperty}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Commercial' }));
+
+    expect(screen.getByText(/Imported Shop/)).toBeInTheDocument();
+    expect(screen.queryByText(/Imported Home/)).not.toBeInTheDocument();
+  });
+
+  it('shows gross company value when filtering by owner', () => {
+    render(
+      <Portfolio
+        properties={[
+          makeProps({
+            id: 'p1',
+            address: 'Company Asset',
+            type: 'Commercial',
+            marketValue: 1_000,
+            holdingCompany: 'Family HoldCo',
+            partners: [
+              { uid: 'o1', name: 'Family HoldCo', percentage: 25, hasAccess: true },
+              { uid: 'o2', name: 'שותפים אחרים', percentage: 75, hasAccess: false },
+            ],
+          }),
+        ]}
+        transactions={[]}
+        onRefresh={onRefresh}
+        globalCurrency="NIS"
+        onSelectProperty={onSelectProperty}
+        lang="en"
+        onAddProperty={onAddProperty}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Owner Filter'), { target: { value: 'Family HoldCo' } });
+
+    expect(screen.getAllByText('₪1,000').length).toBeGreaterThan(0);
+    expect(screen.getByText('1 assets')).toBeInTheDocument();
   });
 
   it('calls onSelectProperty when clicking a card', () => {

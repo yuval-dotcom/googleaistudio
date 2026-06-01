@@ -141,4 +141,37 @@ describe('Dashboard portfolio scope', () => {
     expect(within(scopeSelect).getAllByRole('option', { name: 'Partner: Family Partner' })).toHaveLength(1);
     expect(within(scopeSelect).queryByRole('option', { name: 'Partner: Other partners' })).not.toBeInTheDocument();
   });
+
+  it('shows gross asset value when viewing a company scope', () => {
+    const properties: Property[] = [
+      makeProperty({
+        id: 'asset-1',
+        holdingCompany: 'Family HoldCo',
+        marketValue: 1_000,
+        partners: [
+          { uid: 'ownership-1', name: 'Family HoldCo', percentage: 25, hasAccess: true },
+          { uid: 'ownership-2', name: 'שותפים אחרים', percentage: 75, hasAccess: false },
+        ],
+      }),
+    ];
+
+    render(
+      <Dashboard
+        properties={properties}
+        transactions={transactions}
+        companies={[]}
+        globalCurrency="NIS"
+        setGlobalCurrency={setGlobalCurrency}
+        lang="en"
+        setLang={setLang}
+        setView={setView}
+      />,
+    );
+
+    const scopeSelect = screen.getByLabelText('Portfolio view') as HTMLSelectElement;
+    const companyOption = within(scopeSelect).getByRole('option', { name: 'Company: Family HoldCo' }) as HTMLOptionElement;
+    fireEvent.change(scopeSelect, { target: { value: companyOption.value } });
+
+    expect(screen.getAllByText('₪1,000').length).toBeGreaterThan(0);
+  });
 });
