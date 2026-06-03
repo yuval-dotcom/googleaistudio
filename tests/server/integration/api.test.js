@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { app } from '../../../server/app.js';
+import { RATE_LIMIT_MAX } from '../../../server/services/rateLimiterService.js';
 
 describe('API', () => {
   describe('GET /api', () => {
@@ -27,13 +28,21 @@ describe('API', () => {
   });
 
   describe('GET /api/health', () => {
-    it('returns readiness diagnostics without secrets', async () => {
+    it('returns a public readiness summary without diagnostics or secrets', async () => {
       const res = await request(app).get('/api/health');
       expect(res.status).toBe(200);
       expect(res.body.service).toBe('real-estate-manager');
       expect(res.body.readyForProduction).toEqual(expect.any(Boolean));
-      expect(res.body.checks).toBeDefined();
+      expect(res.body.status).toEqual(expect.any(String));
+      expect(res.body.checks).toBeUndefined();
+      expect(res.body.missingRequired).toBeUndefined();
+      expect(res.body.missingStorage).toBeUndefined();
       expect(JSON.stringify(res.body)).not.toMatch(/postgres(?:ql)?:\/\/|eyJ/i);
+    });
+
+    it('protects detailed readiness diagnostics', async () => {
+      const res = await request(app).get('/api/health/details');
+      expect(res.status).toBe(401);
     });
   });
 
@@ -115,9 +124,9 @@ describe('API', () => {
     });
 
     it('rate limits repeated login attempts from the same IP', async () => {
-      const ip = `203.0.113.${Date.now()}`;
+      const ip = `203.0.113.${(Date.now() % 200) + 1}`;
 
-      for (let i = 0; i < 30; i += 1) {
+      for (let i = 0; i < RATE_LIMIT_MAX; i += 1) {
         const res = await request(app)
           .post('/api/auth/login')
           .set('Content-Type', 'application/json')

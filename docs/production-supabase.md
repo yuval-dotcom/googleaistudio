@@ -3,7 +3,7 @@
 המבנה הנוכחי הוא:
 
 - Vercel מגיש את ה-React frontend.
-- Vercel מפעיל את `api/server.js`, שמחבר את `/api/...` ל-Express.
+- Vercel מפעיל את `api/server.js`, שמטעין את Express מתוך `dist-server/app.js`.
 - Supabase משמש כ-PostgreSQL database וגם כ-Storage למסמכים.
 - Prisma מנהל את ה-schema והמיגרציות.
 

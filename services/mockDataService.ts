@@ -109,10 +109,19 @@ const INITIAL_TRANSACTIONS: Transaction[] = [
   { id: 't6', userId: 'user1', propertyId: 'p1', date: new Date(Date.now() - 1000 * 60 * 60 * 24 * 45).toISOString(), amount: 2000, type: 'income', category: 'Rent' },
 ];
 
+function readStoredCompanies(): Company[] {
+  try {
+    const stored = localStorage.getItem('user_companies');
+    return stored ? JSON.parse(stored) : INITIAL_COMPANIES;
+  } catch {
+    return INITIAL_COMPANIES;
+  }
+}
+
 class DataService {
   private properties: Property[] = INITIAL_PROPERTIES;
   private transactions: Transaction[] = INITIAL_TRANSACTIONS;
-  private companies: Company[] = JSON.parse(localStorage.getItem('user_companies') || JSON.stringify(INITIAL_COMPANIES));
+  private companies: Company[] = readStoredCompanies();
 
   getProperties(): Promise<Property[]> {
     return Promise.resolve([...this.properties]);

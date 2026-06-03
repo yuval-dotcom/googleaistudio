@@ -37,7 +37,7 @@ try {
   console.log(`Ready for production: ${health.readyForProduction ? 'yes' : 'no'}`);
 
   if (!health.readyForProduction) {
-    console.log(`Missing for production: ${(health.missingForProduction || []).join(', ') || 'unknown'}`);
+    console.log('Production readiness is false. Open /api/health/details while authenticated for diagnostics.');
     process.exit(1);
   }
 } catch (error) {

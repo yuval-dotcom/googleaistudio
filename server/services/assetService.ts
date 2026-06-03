@@ -130,6 +130,15 @@ export async function createAsset(
 
 type UpdateAssetInput = Partial<CreateAssetInput>;
 
+function currentValueForUpdate(data: UpdateAssetInput): number | undefined {
+  if (data.currentValue !== undefined) {
+    const currentValue = Number(data.currentValue);
+    // Treat zero as blank on updates so a partial edit cannot erase market value.
+    return Number.isFinite(currentValue) && currentValue > 0 ? currentValue : undefined;
+  }
+  return undefined;
+}
+
 export async function updateAsset(
   id: string,
   data: UpdateAssetInput,
@@ -137,6 +146,7 @@ export async function updateAsset(
 ): Promise<AssetWithRelations> {
   const scopedUserId = requireUserId(userId);
   const where = { id, userId: scopedUserId };
+  const currentValue = currentValueForUpdate(data);
   const asset = await prisma.asset.update({
     where,
     data: {
@@ -179,9 +189,7 @@ export async function updateAsset(
       ...(data.purchaseExchangeRate !== undefined && {
         purchaseExchangeRate: data.purchaseExchangeRate,
       }),
-      ...(data.currentValue !== undefined && {
-        currentValue: effectiveCurrentValue(data),
-      }),
+      ...(currentValue !== undefined && { currentValue }),
     },
     include: includeAll,
   });

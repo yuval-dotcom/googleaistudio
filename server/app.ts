@@ -60,7 +60,8 @@ app.get('/api', (req, res) => {
         'DELETE /api/auth/users/:id': 'Delete user (admin only)',
       },
       health: {
-        'GET /api/health': 'Production readiness checks without exposing secrets',
+        'GET /api/health': 'Public production readiness summary',
+        'GET /api/health/details': 'Detailed production readiness checks (authenticated)',
       },
       ai: {
         'POST /api/ai':
@@ -157,11 +158,21 @@ app.get('/api', (req, res) => {
   });
 });
 
-app.get('/api/health', (_req, res) => {
+app.get('/api/health/details', requireAuth, (_req, res) => {
   res.json({
     service: 'real-estate-manager',
     checkedAt: new Date().toISOString(),
     ...getProductionReadiness(),
+  });
+});
+
+app.get('/api/health', (_req, res) => {
+  const readiness = getProductionReadiness();
+  res.json({
+    service: 'real-estate-manager',
+    checkedAt: new Date().toISOString(),
+    status: readiness.status,
+    readyForProduction: readiness.readyForProduction,
   });
 });
 

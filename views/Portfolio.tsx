@@ -1,11 +1,12 @@
 
-import React, { useMemo, useState } from 'react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Card } from '../components/Card';
-import { Property, Transaction, CurrencyCode, PropertyType, Language, ViewState } from '../types';
-import { Building2, Plus, ArrowRight, Home, MapPin, Layers, Briefcase } from 'lucide-react';
+import { Property, Transaction, CurrencyCode, PropertyType, Language } from '../types';
+import { Plus, ArrowRight, Home, MapPin, Layers, Briefcase, Loader2 } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
 import { t } from '../services/translationService';
-import { AssetsMap } from '../components/AssetsMap';
+
+const AssetsMap = lazy(() => import('../components/AssetsMap').then((module) => ({ default: module.AssetsMap })));
 
 interface PortfolioProps {
   properties: Property[];
@@ -106,6 +107,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
   const totalFilteredValue = filteredProperties.reduce((sum, property) => {
     return sum + currencyService.convert(getDisplayValue(property), property.currency, globalCurrency);
   }, 0);
+  const filteredAssetLabel = `${filteredProperties.length} ${filteredProperties.length === 1 ? 'asset' : 'assets'}`;
 
   return (
     <div className="pb-32 animate-fade-in relative p-4 estate-surface min-h-full">
@@ -131,7 +133,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
             {currencyService.format(totalFilteredValue, globalCurrency)}
           </h2>
           <span className="rounded-full bg-[#f3ead8] px-3 py-1 text-[10px] font-black text-brand-700">
-            {filteredProperties.length} assets
+            {filteredAssetLabel}
           </span>
         </div>
       </section>
@@ -147,7 +149,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
       </div>
 
       {showMap && (
-        <AssetsMap properties={filteredProperties} onSelectProperty={onSelectProperty} />
+        <Suspense fallback={<MapLoading />}>
+          <AssetsMap properties={filteredProperties} onSelectProperty={onSelectProperty} />
+        </Suspense>
       )}
 
       {/* Filter Bar */}
@@ -255,3 +259,10 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
     </div>
   );
 };
+
+const MapLoading = () => (
+  <div className="estate-panel rounded-lg p-4 mb-4 h-72 flex flex-col items-center justify-center text-estate-ink">
+    <Loader2 className="animate-spin mb-3 text-estate-navy" size={24} />
+    <p className="text-[10px] font-black uppercase text-brand-600">Loading map</p>
+  </div>
+);

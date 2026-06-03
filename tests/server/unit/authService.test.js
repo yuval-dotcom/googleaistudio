@@ -165,9 +165,17 @@ describe('authService', () => {
 
   describe('deleteUserById', () => {
     it('deletes a user after checking existence', async () => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1' });
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'user@example.com' });
       await deleteUserById('u1');
       expect(prisma.user.delete).toHaveBeenCalledWith({ where: { id: 'u1' } });
+    });
+
+    it('does not delete a configured environment admin', async () => {
+      process.env.ADMIN_EMAILS = 'owner@example.com';
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'owner@example.com' });
+
+      await expect(deleteUserById('u1')).rejects.toThrow('ENV_ADMIN_CANNOT_BE_DELETED');
+      expect(prisma.user.delete).not.toHaveBeenCalled();
     });
   });
 });

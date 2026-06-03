@@ -1,5 +1,5 @@
 /**
- * Seed DB from Excel (e.g. data/mangeassests.xlsx).
+ * Seed DB from Excel (e.g. data/import.xlsx).
  * Usage: node scripts/seed.js <path-to-xlsx> <user-email>
  * All data is assigned to the user with the given email (must exist).
  */
