@@ -31,7 +31,7 @@ let cachedApp = null;
 
 async function getApp() {
   if (cachedApp) return cachedApp;
-  const mod = await import('../server/app.js');
+  const mod = await import('../dist-server/app.js');
   cachedApp = mod.app;
   return cachedApp;
 }

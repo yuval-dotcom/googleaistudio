@@ -81,7 +81,7 @@ const dictionary: Dictionary = {
   'tax_liability': { en: 'Global Tax Liability', he: 'חבות מס גלובלית' },
   'estimated': { en: 'Estimated', he: 'משוער' },
   'income_by_country': { en: 'Income by Country', he: 'הכנסה לפי מדינה' },
-  'export_excel': { en: 'Export to Excel', he: 'ייצוא לאקסל' },
+  'export_excel': { en: 'Export CSV', he: 'ייצוא CSV' },
 
   // Common
   'save': { en: 'Save', he: 'שמור' },

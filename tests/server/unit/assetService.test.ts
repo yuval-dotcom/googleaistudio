@@ -233,4 +233,40 @@ describe('assetService (server)', () => {
     });
     expect(result.name).toBe('Updated');
   });
+
+  it('does not overwrite current value with zero on update', async () => {
+    (prisma.asset.update as any).mockResolvedValue({
+      id: 'a5',
+      userId: 'u2',
+      name: 'Existing Asset',
+      type: 'COMMERCIAL',
+      country: 'Israel',
+      city: null,
+      address: null,
+      status: null,
+      usageType: null,
+      occupancyRate: null,
+      pensionFundType: null,
+      pensionProvider: null,
+      pensionBalance: null,
+      pensionVesting: null,
+      purchaseYear: null,
+      currency: 'NIS',
+      purchasePrice: 100,
+      purchasePriceNIS: null,
+      purchaseExchangeRate: null,
+      currentValue: 250,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      ownerships: [],
+      units: [],
+      loans: [],
+      transactions: [],
+      bankAccounts: [],
+    });
+
+    await assetService.updateAsset('a5', { currentValue: 0 }, 'u2');
+
+    expect((prisma.asset.update as any).mock.calls[0][0].data).not.toHaveProperty('currentValue');
+  });
 });

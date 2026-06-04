@@ -93,7 +93,8 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
 
 ## הרצה לא לוקאלית (Production)
 
-1. **Build:** `npm run build`
+1. **Build:** `npm run build`  
+   הפקודה בונה גם את ה־React frontend אל `dist/` וגם את שרת ה־TypeScript אל `dist-server/`.
 2. **משתני סביבה** (חובה בסביבת production):
    - `DATABASE_URL` – חיבור למסד נתונים (ב-production עדיף PostgreSQL, לא SQLite).
    - `DIRECT_URL` – חיבור direct ל-PostgreSQL עבור Prisma migrate/introspection.
@@ -104,7 +105,7 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
    - `PORT` – (אופציונלי) פורט השרת, ברירת מחדל 3000.
 3. **בדיקת env:** `npm run check:prod-env`.
 4. **מסד נתונים:** באותו שרת/סביבה הרץ `npm run db:migrate:deploy` מול ה־`DATABASE_URL` של production.
-5. **הפעלת השרת:** `npm run start` (או ב-Vercel דרך `api/server.js`).
+5. **הפעלת השרת:** `npm run start` (או ב-Vercel דרך `api/server.js`, שמטעין את השרת הבנוי מ־`dist-server/app.js`).
 
 האפליקציה תגיש את הקבצים מ־`dist/` ואת כל ה־API (כולל `/api/ai`, `/api/assets` וכו'). וודא שה־reverse proxy (אם יש) מפנה נכון ל־Node על ה־PORT שבחרת.
 

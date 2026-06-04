@@ -9,7 +9,8 @@ import { getToken } from './nodeAuthService';
 const API = '';
 
 function toAbsoluteUrl(url: string): string {
-  if (!url || url.startsWith('http') || typeof window === 'undefined') return url;
+  if (!url || typeof window === 'undefined') return url;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(url) || url.startsWith('//')) return url;
   return window.location.origin + url;
 }
 

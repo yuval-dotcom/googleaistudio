@@ -158,7 +158,7 @@ describe('Portfolio view', () => {
     fireEvent.change(screen.getByLabelText('Owner Filter'), { target: { value: 'Family HoldCo' } });
 
     expect(screen.getAllByText('₪1,000').length).toBeGreaterThan(0);
-    expect(screen.getByText('1 assets')).toBeInTheDocument();
+    expect(screen.getByText('1 asset')).toBeInTheDocument();
   });
 
   it('calls onSelectProperty when clicking a card', () => {

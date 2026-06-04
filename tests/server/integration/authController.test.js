@@ -162,5 +162,18 @@ describe('authController', () => {
       expect(res.status).toHaveBeenCalledWith(204);
       expect(res.send).toHaveBeenCalled();
     });
+
+    it('returns 400 when deleting a configured environment admin', async () => {
+      authService.deleteUserById.mockRejectedValue(new Error('ENV_ADMIN_CANNOT_BE_DELETED'));
+      const req = { params: { id: 'admin-1' }, userId: 'u1' };
+      const res = { ...mockRes(), send: vi.fn() };
+
+      await authController.deleteUser(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'This user is configured as admin in ADMIN_EMAILS',
+      });
+    });
   });
 });

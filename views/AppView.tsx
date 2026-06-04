@@ -1,23 +1,24 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Database, Loader2, RefreshCcw } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
 import type { AppViewModel } from '../models/appModel';
 import { getDir } from '../services/translationService';
 import { ViewState } from '../types';
-import { ChatAssistant } from './ChatAssistant';
-import { Dashboard } from './Dashboard';
-import { DealsAnalysis } from './DealsAnalysis';
 import { Login } from './Login';
-import { Portfolio } from './Portfolio';
-import { PropertyDetail } from './PropertyDetail';
-import { PropertyEditor } from './PropertyEditor';
-import { QuickAdd } from './QuickAdd';
-import { Settings } from './Settings';
-import { TaxReport } from './TaxReport';
 
 interface AppViewProps {
   viewModel: AppViewModel;
 }
+
+const Dashboard = lazy(() => import('./Dashboard').then((module) => ({ default: module.Dashboard })));
+const Portfolio = lazy(() => import('./Portfolio').then((module) => ({ default: module.Portfolio })));
+const PropertyDetail = lazy(() => import('./PropertyDetail').then((module) => ({ default: module.PropertyDetail })));
+const PropertyEditor = lazy(() => import('./PropertyEditor').then((module) => ({ default: module.PropertyEditor })));
+const QuickAdd = lazy(() => import('./QuickAdd').then((module) => ({ default: module.QuickAdd })));
+const ChatAssistant = lazy(() => import('./ChatAssistant').then((module) => ({ default: module.ChatAssistant })));
+const TaxReport = lazy(() => import('./TaxReport').then((module) => ({ default: module.TaxReport })));
+const Settings = lazy(() => import('./Settings').then((module) => ({ default: module.Settings })));
+const DealsAnalysis = lazy(() => import('./DealsAnalysis').then((module) => ({ default: module.DealsAnalysis })));
 
 export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
   return (
@@ -26,7 +27,11 @@ export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
       className="h-[100dvh] w-full max-w-[520px] mx-auto bg-estate-paper shadow-2xl overflow-hidden relative flex flex-col font-sans"
     >
       <main className="flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        {viewModel.loading ? <AppLoading /> : renderRoute(viewModel)}
+        {viewModel.loading ? (
+          <AppLoading />
+        ) : (
+          <Suspense fallback={<RouteLoading />}>{renderRoute(viewModel)}</Suspense>
+        )}
       </main>
       {viewModel.showBottomNav && (
         <BottomNav view={viewModel.view} setView={viewModel.setView} lang={viewModel.lang} />
@@ -39,6 +44,13 @@ const AppLoading = () => (
   <div className="h-full flex flex-col items-center justify-center bg-[#151a28] text-[#fbf3df]">
     <Loader2 className="animate-spin mb-4" size={32} />
     <p className="text-xs font-black uppercase animate-pulse">Real Estate Manager</p>
+  </div>
+);
+
+const RouteLoading = () => (
+  <div className="min-h-full flex flex-col items-center justify-center estate-surface text-estate-ink">
+    <Loader2 className="animate-spin mb-3 text-estate-navy" size={28} />
+    <p className="text-[10px] font-black uppercase text-brand-600">Loading view</p>
   </div>
 );
 
@@ -93,7 +105,17 @@ function renderRoute(viewModel: AppViewModel) {
           onEdit={viewModel.onEditSelectedProperty}
           onUpdate={viewModel.onPropertyUpdated}
         />
-      ) : null;
+      ) : (
+        <Portfolio
+          properties={viewModel.properties}
+          transactions={viewModel.transactions}
+          globalCurrency={viewModel.globalCurrency}
+          onRefresh={viewModel.onRefreshData}
+          onSelectProperty={viewModel.onSelectProperty}
+          onAddProperty={viewModel.onAddProperty}
+          lang={viewModel.lang}
+        />
+      );
     case ViewState.PROPERTY_EDIT:
       return (
         <PropertyEditor

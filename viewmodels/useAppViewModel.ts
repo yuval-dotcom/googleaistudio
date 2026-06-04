@@ -96,14 +96,20 @@ export function useAppViewModel(): AppViewModel {
   useEffect(() => {
     let cancelled = false;
 
-    getMe().then((me) => {
-      if (cancelled) return;
-      if (me) {
-        setUser(toAppUser(me, 'node'));
-        setView(ViewState.HOME);
-      }
-      setLoading(false);
-    });
+    getMe()
+      .then((me) => {
+        if (cancelled) return;
+        if (me) {
+          setUser(toAppUser(me, 'node'));
+          setView(ViewState.HOME);
+        }
+      })
+      .catch((error) => {
+        if (!cancelled) console.error('Failed to restore session', error);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
 
     return () => {
       cancelled = true;

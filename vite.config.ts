@@ -9,6 +9,17 @@ export default defineConfig({
     host: '0.0.0.0',
   },
   plugins: [react(), aiApiPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('react-leaflet') || id.includes('leaflet')) return 'maps';
+          if (id.includes('recharts') || id.includes('d3-')) return 'charts';
+          return undefined;
+        },
+      },
+    },
+  },
   // No API keys in client – Gemini is called only from /api/ai on the server
   resolve: {
     alias: {

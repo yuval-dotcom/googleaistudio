@@ -6,7 +6,7 @@ function maskConnection(value) {
   if (!value) return '';
   return String(value)
     .replace(/\/\/([^:@]+):([^@]+)@/, '//***:***@')
-    .replace(/(apikey=)[^&]+/i, '$1***');
+    .replace(/((?:apikey|password|token|secret)=)[^&]+/gi, '$1***');
 }
 
 function printList(title, values) {

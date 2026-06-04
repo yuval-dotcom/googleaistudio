@@ -3,7 +3,7 @@
  * Run: npm run build && node server.js
  * Set GEMINI_API_KEY in the environment.
  */
-import { app } from './server/app.js';
+import { app } from './dist-server/app.js';
 
 const PORT = process.env.PORT || 3000;
 

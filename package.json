@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "prisma generate && vite build",
+    "build": "prisma generate && npm run build:server && vite build",
     "build:server": "tsc -p tsconfig.server.json",
     "preview": "vite preview",
     "start": "node server.js",
@@ -46,7 +46,7 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
-    "@vitest/coverage-v8": "^3.2.4",
+    "@vitest/coverage-v8": "^4.1.8",
     "dotenv": "^17.3.1",
     "jsdom": "^25.0.1",
     "prisma": "^6.19.2",
@@ -54,6 +54,6 @@
     "ts-node": "^10.9.2",
     "typescript": "~5.8.2",
     "vite": "^6.2.0",
-    "vitest": "^3.2.4"
+    "vitest": "^4.1.8"
   }
 }
