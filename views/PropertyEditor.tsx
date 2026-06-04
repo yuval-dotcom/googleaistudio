@@ -19,6 +19,12 @@ function defaultCurrencyForCountry(country: string): CurrencyCode {
   return 'USD';
 }
 
+function defaultPurchaseRateForCurrency(currency: CurrencyCode): string {
+  if (currency === 'NIS') return '1';
+  const rate = currencyService.getRates()[currency];
+  return rate ? String(rate) : '';
+}
+
 export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave, onCancel, lang, service }) => {
   const [address, setAddress] = useState('');
   const [country, setCountry] = useState('USA');
@@ -92,6 +98,11 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
       if (property.lease) setLease(property.lease);
     }
   }, [property, service]);
+
+  useEffect(() => {
+    if (property) return;
+    setPurchaseExchangeRate(defaultPurchaseRateForCurrency(currency));
+  }, [currency, property]);
 
   const handleCompanyChange = (companyName: string) => {
     setHoldingCompany(companyName);
@@ -291,7 +302,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
                   const nextCurrency = defaultCurrencyForCountry(nextCountry);
                   setCountry(nextCountry);
                   setCurrency(nextCurrency);
-                  setPurchaseExchangeRate(nextCurrency === 'NIS' ? '1' : '');
+                  setPurchaseExchangeRate(defaultPurchaseRateForCurrency(nextCurrency));
                 }}
                 className="p-3 estate-input rounded-lg text-sm font-medium"
               >
@@ -366,7 +377,7 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               onChange={(e) => {
                 const nextCurrency = e.target.value as CurrencyCode;
                 setCurrency(nextCurrency);
-                setPurchaseExchangeRate(nextCurrency === 'NIS' ? '1' : '');
+                setPurchaseExchangeRate(defaultPurchaseRateForCurrency(nextCurrency));
               }}
               className="w-full p-3 estate-input rounded-lg text-sm font-bold"
             >
@@ -414,8 +425,23 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               placeholder={currency === 'NIS' ? '1' : `Current rate: ${currencyService.getRates()[currency]}`}
             />
           </div>
-          <div className="bg-[#fff8ed] border border-[#dcc8a5] rounded-lg p-3">
-            <label className="text-[9px] font-black text-brand-700 uppercase mb-1 block">
+          <div className="bg-estate-navy text-[#fbf3df] border border-estate-navy rounded-lg p-4 shadow-lg shadow-estate-navy/10">
+            <div className="flex items-start justify-between gap-4 mb-3">
+              <div>
+                <label className="text-[9px] font-black text-brand-100 uppercase mb-1 block">
+                  {lang === 'he' ? 'מחיר קנייה בשקלים ביום הרכישה' : 'Purchase Price in NIS at Purchase Date'}
+                </label>
+                <p className="text-[10px] font-bold text-[#fbf3df]/70">
+                  {lang === 'he'
+                    ? 'מחושב אוטומטית: מחיר במטבע מקומי × שער רכישה.'
+                    : 'Calculated automatically: local price × purchase FX rate.'}
+                </p>
+              </div>
+              <p className="text-xl font-black text-[#fbf3df]">
+                {historicalValueFromRate ? currencyService.format(historicalValueFromRate, 'NIS') : currencyService.format(0, 'NIS')}
+              </p>
+            </div>
+            <label className="sr-only">
               {lang === 'he' ? 'מחיר קנייה בשקלים ביום הרכישה' : 'Purchase Price in NIS at Purchase Date'}
             </label>
             <input
@@ -423,22 +449,17 @@ export const PropertyEditor: React.FC<PropertyEditorProps> = ({ property, onSave
               value={historicalValueFromRate ? Math.round(historicalValueFromRate).toString() : ''}
               readOnly
               aria-label={lang === 'he' ? 'מחיר קנייה בשקלים מחושב' : 'Calculated purchase price in NIS'}
-              className="w-full p-3 bg-estate-panel rounded-lg border border-[#dcc8a5] text-sm font-bold"
+              className="w-full p-3 bg-white/10 rounded-lg border border-white/15 text-sm font-bold text-[#fbf3df]"
               placeholder={lang === 'he' ? 'יחושב אוטומטית לפי מחיר ושער רכישה' : 'Calculated from purchase price and FX rate'}
             />
-            <p className="mt-2 text-[10px] font-bold text-estate-muted">
-              {lang === 'he'
-                ? 'החישוב נעשה אוטומטית: מחיר קנייה במטבע מקומי × שער הרכישה.'
-                : 'Calculated automatically: local purchase price × purchase FX rate.'}
-            </p>
             {currency !== 'NIS' && purchasePrice && historicalValueFromRate && (
-              <p className={`mt-2 text-[10px] font-bold ${purchaseFxDelta < 0 ? 'text-red-600' : 'text-brand-700'}`}>
+              <p className={`mt-3 text-[10px] font-bold ${purchaseFxDelta < 0 ? 'text-red-200' : 'text-brand-100'}`}>
                 {lang === 'he' ? 'השפעת שער מט"ח לפי השערים של היום: ' : 'FX impact today vs purchase NIS basis: '}
                 {currencyService.format(purchaseFxDelta, 'NIS')} ({formattedPurchaseFxRateChangePct})
               </p>
             )}
             {currency !== 'NIS' && historicalValueFromRate && (
-              <p className="mt-1 text-[10px] font-bold text-estate-muted">
+              <p className="mt-1 text-[10px] font-bold text-[#fbf3df]/65">
                 {lang === 'he' ? 'שער רכישה מול שער נוכחי: ' : 'Purchase rate vs current rate: '}
                 {effectivePurchaseExchangeRate?.toFixed(4)} → {currentExchangeRate.toFixed(4)}
               </p>
