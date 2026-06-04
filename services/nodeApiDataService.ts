@@ -97,6 +97,7 @@ function mapAssetToProperty(a: any): Property {
 function mapTx(t: any): Transaction {
   const rawType = String(t.type || '').toUpperCase();
   const mappedType = rawType === 'INCOME' || rawType === 'INCOME ' || rawType === 'Income' ? 'income' : 'expense';
+  const description = typeof t.description === 'string' ? t.description.trim() : '';
   return {
     id: t.id,
     userId: '',
@@ -104,8 +105,8 @@ function mapTx(t: any): Transaction {
     date: t.date,
     amount: t.amount,
     type: mappedType,
-    category: t.type,
-    notes: t.description,
+    category: description || (mappedType === 'income' ? 'Income' : 'Expense'),
+    notes: description || undefined,
   };
 }
 
@@ -179,6 +180,7 @@ export const nodeApiDataService = {
     date?: string;
     notes?: string;
   }): Promise<Transaction> {
+    const description = payload.notes?.trim() || payload.category?.trim() || undefined;
     const res = await fetch(API + '/api/transactions', {
       method: 'POST',
       headers: authHeaders(),
@@ -188,7 +190,7 @@ export const nodeApiDataService = {
         // Backend normalizes to Prisma enum (INCOME / EXPENSE)
         type: payload.type === 'income' ? 'INCOME' : 'EXPENSE',
         date: payload.date || new Date().toISOString(),
-        description: payload.notes || payload.category,
+        description,
       }),
     });
     const data = await res.json().catch(() => ({}));

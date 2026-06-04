@@ -133,6 +133,7 @@ function renderRoute(viewModel: AppViewModel) {
         <QuickAdd
           properties={viewModel.properties}
           service={viewModel.activeService}
+          lang={viewModel.lang}
           onComplete={viewModel.onQuickAddCompleted}
           onCancel={viewModel.onQuickAddCancelled}
         />

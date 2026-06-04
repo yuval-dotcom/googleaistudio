@@ -431,6 +431,9 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                          </div>
                          <div>
                             <p className="text-xs font-bold text-gray-900">{tx.category}</p>
+                            {tx.notes && tx.notes !== tx.category && (
+                              <p className="mt-0.5 max-w-[180px] truncate text-[10px] font-medium text-gray-500">{tx.notes}</p>
+                            )}
                             <p className="text-[9px] text-gray-400">{new Date(tx.date).toLocaleDateString()}</p>
                          </div>
                       </div>

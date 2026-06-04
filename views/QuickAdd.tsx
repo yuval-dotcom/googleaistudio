@@ -1,26 +1,28 @@
 
 import React, { useState, useMemo } from 'react';
-import { Property, TransactionType } from '../types';
+import { Language, Property, TransactionType } from '../types';
 import { dataService } from '../services/mockDataService';
 import { currencyService } from '../services/currencyService';
 import { ArrowLeft, Check, Loader2, AlertTriangle } from 'lucide-react';
 
 interface DataService {
-  addTransaction?: (payload: { userId?: string; propertyId: string; amount: number; type: TransactionType; category: string; date: string }) => Promise<unknown>;
+  addTransaction?: (payload: { userId?: string; propertyId: string; amount: number; type: TransactionType; category: string; date: string; notes?: string }) => Promise<unknown>;
 }
 
 interface QuickAddProps {
   properties: Property[];
   service?: DataService;
+  lang?: Language;
   onComplete: () => void;
   onCancel: () => void;
 }
 
-export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onComplete, onCancel }) => {
+export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, lang = 'en', onComplete, onCancel }) => {
   const [amount, setAmount] = useState<string>('');
   const [type, setType] = useState<TransactionType>('income');
   const [propertyId, setPropertyId] = useState<string>(properties[0]?.id || '');
   const [category, setCategory] = useState<string>('Rent');
+  const [notes, setNotes] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -31,6 +33,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
 
   const selectedProperty = useMemo(() => properties.find(p => p.id === propertyId), [properties, propertyId]);
   const currencySymbol = useMemo(() => selectedProperty ? currencyService.getSymbol(selectedProperty.currency) : '$', [selectedProperty]);
+  const isHebrew = lang === 'he';
 
   const handleNumPad = (val: string) => {
     if (val === 'back') {
@@ -48,6 +51,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
 
     setIsSaving(true);
     setError(null);
+    const trimmedNotes = notes.trim();
 
     try {
       const effectiveService = service?.addTransaction ? service : dataService;
@@ -58,7 +62,8 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
         amount: val,
         type,
         category,
-        date: new Date().toISOString()
+        date: new Date().toISOString(),
+        notes: trimmedNotes || undefined,
       });
 
       onComplete();
@@ -76,7 +81,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
         <button onClick={onCancel} className="p-2 text-estate-navy hover:bg-[#eef0ed] rounded-full">
           <ArrowLeft size={24} />
         </button>
-        <h2 className="text-lg font-bold">New Transaction</h2>
+        <h2 className="text-lg font-bold">{isHebrew ? 'תנועה חדשה' : 'New Transaction'}</h2>
         <div className="w-10" />
       </div>
 
@@ -91,12 +96,12 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
           
           <div className="estate-panel p-6 rounded-lg mb-6">
             <div className="flex bg-[#f2eadc] p-1 rounded-lg mb-6">
-              <button className={`flex-1 py-3 rounded-lg font-semibold text-sm transition-all ${type === 'income' ? 'bg-white text-green-600 shadow-sm' : 'text-gray-500'}`} onClick={() => { setType('income'); setCategory('Rent'); }}>Income</button>
-              <button className={`flex-1 py-3 rounded-lg font-semibold text-sm transition-all ${type === 'expense' ? 'bg-white text-red-600 shadow-sm' : 'text-gray-500'}`} onClick={() => { setType('expense'); setCategory('Maintenance'); }}>Expense</button>
+              <button className={`flex-1 py-3 rounded-lg font-semibold text-sm transition-all ${type === 'income' ? 'bg-white text-green-600 shadow-sm' : 'text-gray-500'}`} onClick={() => { setType('income'); setCategory('Rent'); }}>{isHebrew ? 'הכנסה' : 'Income'}</button>
+              <button className={`flex-1 py-3 rounded-lg font-semibold text-sm transition-all ${type === 'expense' ? 'bg-white text-red-600 shadow-sm' : 'text-gray-500'}`} onClick={() => { setType('expense'); setCategory('Maintenance'); }}>{isHebrew ? 'הוצאה' : 'Expense'}</button>
             </div>
 
             <div className="text-center mb-8">
-              <p className="text-gray-400 text-sm mb-1">Amount</p>
+              <p className="text-gray-400 text-sm mb-1">{isHebrew ? 'סכום' : 'Amount'}</p>
               <div className={`text-5xl font-bold tracking-tight overflow-hidden text-ellipsis whitespace-nowrap ${type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
                 <span className="text-3xl align-top mr-1">{currencySymbol}</span>
                 {amount || '0'}
@@ -105,7 +110,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase mb-2">Property</label>
+                <label className="block text-xs font-semibold text-gray-400 uppercase mb-2">{isHebrew ? 'נכס' : 'Property'}</label>
                 <select value={propertyId} onChange={(e) => setPropertyId(e.target.value)} className="w-full p-4 estate-input rounded-lg font-medium text-gray-800 outline-none appearance-none">
                   {properties.map(p => (
                     <option key={p.id} value={p.id}>{p.address} ({p.country})</option>
@@ -113,10 +118,27 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 uppercase mb-1">Category</label>
+                <label className="block text-xs font-semibold text-gray-400 uppercase mb-1">{isHebrew ? 'קטגוריה' : 'Category'}</label>
                 <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full p-4 estate-input rounded-lg font-medium text-gray-800 outline-none appearance-none">
                   {categories[type].map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-gray-400 uppercase mb-1">
+                  {isHebrew ? 'סיבה / פירוט חופשי' : 'Reason / Notes'}
+                </label>
+                <textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  aria-label={isHebrew ? 'סיבה / פירוט חופשי' : 'Reason / Notes'}
+                  className="w-full resize-none p-4 estate-input rounded-lg font-medium text-gray-800 outline-none"
+                  placeholder={isHebrew ? 'לדוגמה: תיקון מזגן, שכירות חודש יוני...' : 'Example: AC repair, June rent, partner reimbursement...'}
+                />
+                <p className="mt-1 text-[10px] font-bold text-gray-400">
+                  {notes.length}/500
+                </p>
               </div>
             </div>
           </div>
@@ -130,7 +152,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, onCompl
             </div>
             <button onClick={handleSubmit} disabled={!amount || parseFloat(amount) <= 0 || isSaving} className="w-full py-4 bg-estate-navy disabled:bg-gray-300 text-[#fbf3df] rounded-lg font-bold text-lg shadow-lg shadow-estate-navy/20 flex items-center justify-center space-x-2 active:scale-98">
               {isSaving ? <Loader2 className="animate-spin" size={24} /> : <Check size={24} />}
-              <span>{isSaving ? 'Saving...' : 'Save Transaction'}</span>
+              <span>{isSaving ? (isHebrew ? 'שומר...' : 'Saving...') : (isHebrew ? 'שמור תנועה' : 'Save Transaction')}</span>
             </button>
           </div>
         </div>

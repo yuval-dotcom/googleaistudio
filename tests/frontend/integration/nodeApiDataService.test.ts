@@ -127,11 +127,43 @@ describe('nodeApiDataService', () => {
       expect(list[0].propertyId).toBe('a1');
       expect(list[0].amount).toBe(1000);
       expect(list[0].type).toBe('income');
+      expect(list[0].category).toBe('Rent');
+      expect(list[0].notes).toBe('Rent');
     });
 
     it('throws on 401', async () => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 401 }));
       await expect(nodeApiDataService.getTransactions()).rejects.toThrow(/Unauthorized/i);
+    });
+
+    it('sends free-text notes as the transaction description', async () => {
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          id: 't2',
+          assetId: 'a1',
+          date: '2024-01-01',
+          amount: 250,
+          type: 'EXPENSE',
+          description: 'Paid by one partner',
+        }),
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      await nodeApiDataService.addTransaction({
+        propertyId: 'a1',
+        amount: 250,
+        type: 'expense',
+        category: 'Maintenance',
+        notes: 'Paid by one partner',
+        date: '2024-01-01',
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const [, init] = fetchMock.mock.calls[0];
+      const body = JSON.parse(String(init.body));
+      expect(body.description).toBe('Paid by one partner');
+      expect(body.type).toBe('EXPENSE');
     });
   });
 
