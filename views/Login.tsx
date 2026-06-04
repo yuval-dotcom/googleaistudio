@@ -75,12 +75,12 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
         
         <div>
           <p className="text-[10px] font-black uppercase text-brand-600 mb-1">Private Portfolio Office</p>
-          <h1 className="text-2xl font-black text-estate-ink">RE Investor Pro</h1>
+          <h1 className="font-display text-3xl font-bold text-estate-ink">RE Investor Pro</h1>
           <p className="text-estate-muted text-sm">Real Estate Tracker</p>
         </div>
 
         {/* Auth Form */}
-        <div className="estate-panel p-6 rounded-lg space-y-4">
+        <div className="estate-panel p-6 rounded-lg space-y-4 shadow-[0_24px_70px_rgba(23,32,51,0.14)]">
           <div className="flex bg-[#f2eadc] p-1 rounded-lg mb-4">
             <button 
               onClick={() => { setIsSignUp(false); setError(null); }}

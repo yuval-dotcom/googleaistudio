@@ -24,18 +24,20 @@ export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
   return (
     <div
       dir={getDir(viewModel.lang)}
-      className="h-[100dvh] w-full max-w-[520px] mx-auto bg-estate-paper shadow-2xl overflow-hidden relative flex flex-col font-sans"
+      className="min-h-[100dvh] w-full bg-transparent text-estate-ink font-sans flex justify-center md:p-4"
     >
-      <main className="flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
-        {viewModel.loading ? (
-          <AppLoading />
-        ) : (
-          <Suspense fallback={<RouteLoading />}>{renderRoute(viewModel)}</Suspense>
+      <div className="app-chrome h-[100dvh] w-full max-w-7xl overflow-hidden relative flex flex-col md:h-[calc(100dvh-2rem)] md:rounded-lg">
+        <main className="flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+          {viewModel.loading ? (
+            <AppLoading />
+          ) : (
+            <Suspense fallback={<RouteLoading />}>{renderRoute(viewModel)}</Suspense>
+          )}
+        </main>
+        {viewModel.showBottomNav && (
+          <BottomNav view={viewModel.view} setView={viewModel.setView} lang={viewModel.lang} />
         )}
-      </main>
-      {viewModel.showBottomNav && (
-        <BottomNav view={viewModel.view} setView={viewModel.setView} lang={viewModel.lang} />
-      )}
+      </div>
     </div>
   );
 };

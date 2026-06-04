@@ -459,7 +459,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
   const COLORS = ['#1f2a44', '#b99150', '#68745d', '#9b5744', '#7b8c99'];
 
   return (
-    <div className="min-h-full animate-fade-in estate-surface pb-32">
+    <div className="min-h-full animate-fade-in estate-surface pb-32 md:pb-28">
       {showAiGate && (
         <AiPrivacyGate
           lang={lang}
@@ -471,11 +471,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
           onCancel={() => setShowAiGate(false)}
         />
       )}
-      <section className="px-4 pt-5 pb-6 text-estate-ink">
+      <section className="mx-auto max-w-6xl px-4 pt-5 pb-6 text-estate-ink md:px-8 lg:pt-8">
         <header className="flex items-center justify-between gap-3">
           <div>
             <p className="text-[9px] font-black uppercase text-brand-600">Real Estate Manager</p>
-            <h1 className="mt-1 text-2xl font-black text-estate-ink">{t('dashboard', lang)}</h1>
+            <h1 className="mt-1 font-display text-3xl font-bold text-estate-ink">{t('dashboard', lang)}</h1>
             <p className="text-[11px] font-bold text-estate-muted">{selectedScope.label}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -517,7 +517,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                 <option value="EUR">€ EUR</option>
               </select>
             </div>
-            <div className="mt-4 text-4xl font-black text-estate-ink">
+            <div className="mt-4 text-4xl font-black text-estate-ink font-tabular md:text-5xl">
               {currencyService.format(totalScopedAssetValue, globalCurrency)}
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
@@ -550,7 +550,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
         </div>
       </section>
 
-      <section className="space-y-5 px-4 pt-1">
+      <section className="mx-auto max-w-6xl space-y-5 px-4 pt-1 md:px-8">
         <div className="estate-panel rounded-lg p-4">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -651,7 +651,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
         </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="estate-panel rounded-lg p-4">
            <div className="flex items-center gap-2 mb-3 w-full">
              <Globe size={14} className="text-estate-sage" />

@@ -110,11 +110,12 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
   const filteredAssetLabel = `${filteredProperties.length} ${filteredProperties.length === 1 ? 'asset' : 'assets'}`;
 
   return (
-    <div className="pb-32 animate-fade-in relative p-4 estate-surface min-h-full">
+    <div className="pb-32 animate-fade-in relative estate-surface min-h-full">
+      <div className="mx-auto max-w-6xl p-4 md:p-8">
       <header className="flex justify-between items-start mb-5">
         <div>
           <p className="text-[9px] font-black uppercase text-brand-600">Asset Register</p>
-          <h1 className="mt-1 text-2xl font-black text-estate-ink">{t('portfolio', lang)}</h1>
+          <h1 className="mt-1 font-display text-3xl font-bold text-estate-ink">{t('portfolio', lang)}</h1>
           <p className="text-xs text-estate-muted font-medium">{properties.length} Active Assets</p>
         </div>
         <button 
@@ -187,7 +188,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
         </select>
       </div>
 
-      <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {filteredProperties.map(property => {
           const myPartner = property.partners?.find(p => p.hasAccess);
           const mySharePct = myPartner ? myPartner.percentage : 100;
@@ -255,6 +256,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
             </div>
           </Card>
         )})}
+      </div>
       </div>
     </div>
   );
