@@ -9,8 +9,12 @@ export interface LoanInput {
   interestPayment?: number | string | null;
 }
 
-function toNumber(value: number | string | null | undefined) {
-  return Number(value);
+function toNumber(value: number | string | null | undefined, fieldName: string) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`${fieldName} must be a valid number`);
+  }
+  return parsed;
 }
 
 function assertLoanInput(data: LoanInput) {
@@ -48,11 +52,11 @@ export async function createLoan(assetId: string, data: LoanInput) {
   return prisma.loan.create({
     data: {
       assetId,
-      originalAmount: toNumber(data.originalAmount),
-      currentBalance: toNumber(data.currentBalance),
-      monthlyPayment: toNumber(data.monthlyPayment),
-      principalPayment: toNumber(data.principalPayment),
-      interestPayment: toNumber(data.interestPayment),
+      originalAmount: toNumber(data.originalAmount, 'originalAmount'),
+      currentBalance: toNumber(data.currentBalance, 'currentBalance'),
+      monthlyPayment: toNumber(data.monthlyPayment, 'monthlyPayment'),
+      principalPayment: toNumber(data.principalPayment, 'principalPayment'),
+      interestPayment: toNumber(data.interestPayment, 'interestPayment'),
     },
   });
 }
@@ -61,13 +65,13 @@ export async function updateLoan(loanId: string, assetId: string, data: LoanInpu
   await prisma.loan.findFirstOrThrow({ where: { id: loanId, assetId } });
 
   const updateData: Prisma.LoanUpdateInput = {
-    ...(data.originalAmount !== undefined && { originalAmount: toNumber(data.originalAmount) }),
-    ...(data.currentBalance !== undefined && { currentBalance: toNumber(data.currentBalance) }),
-    ...(data.monthlyPayment !== undefined && { monthlyPayment: toNumber(data.monthlyPayment) }),
-    ...(data.principalPayment !== undefined && {
-      principalPayment: toNumber(data.principalPayment),
+    ...(data.originalAmount != null && { originalAmount: toNumber(data.originalAmount, 'originalAmount') }),
+    ...(data.currentBalance != null && { currentBalance: toNumber(data.currentBalance, 'currentBalance') }),
+    ...(data.monthlyPayment != null && { monthlyPayment: toNumber(data.monthlyPayment, 'monthlyPayment') }),
+    ...(data.principalPayment != null && {
+      principalPayment: toNumber(data.principalPayment, 'principalPayment'),
     }),
-    ...(data.interestPayment !== undefined && { interestPayment: toNumber(data.interestPayment) }),
+    ...(data.interestPayment != null && { interestPayment: toNumber(data.interestPayment, 'interestPayment') }),
   };
 
   return prisma.loan.update({

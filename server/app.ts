@@ -2,7 +2,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
-import { requireAuth } from './middleware/authMiddleware.js';
+import { requireAdmin, requireAuth } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import aiRouter from './routes/aiRoutes.js';
 import authRoutes from './routes/authRoutes.js';
@@ -61,7 +61,7 @@ app.get('/api', (req, res) => {
       },
       health: {
         'GET /api/health': 'Public production readiness summary',
-        'GET /api/health/details': 'Detailed production readiness checks (authenticated)',
+        'GET /api/health/details': 'Detailed production readiness checks (admin only)',
       },
       ai: {
         'POST /api/ai':
@@ -158,7 +158,7 @@ app.get('/api', (req, res) => {
   });
 });
 
-app.get('/api/health/details', requireAuth, (_req, res) => {
+app.get('/api/health/details', requireAuth, requireAdmin, (_req, res) => {
   res.json({
     service: 'real-estate-manager',
     checkedAt: new Date().toISOString(),

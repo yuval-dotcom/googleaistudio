@@ -4,6 +4,7 @@
 import { GoogleGenAI } from '@google/genai';
 
 const MODEL = 'gemini-2.0-flash';
+const TEMPERATURE = 0.7;
 
 export async function runGenerate(
   apiKey: string | undefined,
@@ -19,7 +20,9 @@ export async function runGenerate(
   const result = await ai.models.generateContent({
     model: MODEL,
     contents: prompt,
-    config: systemInstruction ? { systemInstruction } : undefined,
+    config: systemInstruction
+      ? { systemInstruction, temperature: TEMPERATURE }
+      : { temperature: TEMPERATURE },
   });
   return { text: result?.text ?? '' };
 }
@@ -40,7 +43,7 @@ export async function* runGenerateStream(
     contents: prompt,
     config: {
       systemInstruction: systemInstruction ?? undefined,
-      temperature: 0.7,
+      temperature: TEMPERATURE,
     },
   });
   for await (const chunk of stream) {

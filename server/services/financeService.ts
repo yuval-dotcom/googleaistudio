@@ -53,12 +53,16 @@ function getMonthlyExpense(asset: ProjectionAsset) {
     : 0;
 }
 
-function getMonthlyContractRent(asset: ProjectionAsset) {
+function isActiveContract(contract: { endDate: Date | null }, currentDate = new Date()) {
+  return !contract.endDate || new Date(contract.endDate) >= currentDate;
+}
+
+function getMonthlyContractRent(asset: ProjectionAsset, currentDate = new Date()) {
   return (
     asset.units?.reduce(
       (sum, unit) =>
         sum +
-        (unit.contracts?.reduce(
+        (unit.contracts?.filter((contract) => isActiveContract(contract, currentDate)).reduce(
           (contractSum, contract) => contractSum + (contract.monthlyRent || 0),
           0,
         ) || 0),
@@ -84,9 +88,10 @@ export async function getProjection(
   }
 
   const currentYear = new Date().getFullYear();
+  const currentDate = new Date();
   const monthlyIncome = getMonthlyIncome(asset);
   const monthlyExpense = getMonthlyExpense(asset);
-  const contractRent = getMonthlyContractRent(asset);
+  const contractRent = getMonthlyContractRent(asset, currentDate);
   const revenue = monthlyIncome || contractRent || 0;
   const loanPayment =
     asset.loans?.reduce((sum, loan) => sum + (loan.monthlyPayment || 0), 0) || 0;
@@ -101,6 +106,7 @@ export async function getProjection(
       revenue: roundMoney(yearRevenue),
       expenses: roundMoney(yearExpenses),
       netCashFlow: roundMoney(yearRevenue - yearExpenses),
+      // This is the static current asset market value, not an accumulating cash balance.
       balance: asset.currentValue,
     });
   }
@@ -125,10 +131,11 @@ export async function getOwnershipIncome(
 
   const incomeTx = asset.transactions.filter((transaction) => transaction.type === 'INCOME');
   const totalFromTx = incomeTx.reduce((sum, transaction) => sum + transaction.amount, 0);
+  const currentDate = new Date();
   const totalFromContracts = (asset.units || []).reduce(
     (sum, unit) =>
       sum +
-      (unit.contracts?.reduce(
+      (unit.contracts?.filter((contract) => isActiveContract(contract, currentDate)).reduce(
         (contractSum, contract) => contractSum + (contract.monthlyRent || 0) * 12,
         0,
       ) || 0),

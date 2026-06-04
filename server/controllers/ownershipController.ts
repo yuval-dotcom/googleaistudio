@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { getMessage, isValidationError } from './controllerUtils.js';
 import * as assetService from '../services/assetService.js';
 import * as ownershipService from '../services/ownershipService.js';
 
@@ -65,6 +66,11 @@ export async function create(req: AuthRequest, res: Response, next: NextFunction
     });
     res.status(201).json(ownership);
   } catch (err) {
+    const message = getMessage(err);
+    if (isValidationError(message)) {
+      res.status(400).json({ error: message });
+      return;
+    }
     next(err);
   }
 }
@@ -89,6 +95,11 @@ export async function update(req: AuthRequest, res: Response, next: NextFunction
     );
     res.json(updated);
   } catch (err) {
+    const message = getMessage(err);
+    if (isValidationError(message)) {
+      res.status(400).json({ error: message });
+      return;
+    }
     next(err);
   }
 }

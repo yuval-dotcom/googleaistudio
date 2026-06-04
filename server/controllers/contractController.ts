@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
+import { getMessage, isValidationError } from './controllerUtils.js';
 import * as contractService from '../services/contractService.js';
 import * as unitService from '../services/unitService.js';
 
@@ -66,6 +67,11 @@ export async function create(req: AuthRequest, res: Response, next: NextFunction
     });
     res.status(201).json(contract);
   } catch (err) {
+    const message = getMessage(err);
+    if (isValidationError(message)) {
+      res.status(400).json({ error: message });
+      return;
+    }
     next(err);
   }
 }
@@ -90,6 +96,11 @@ export async function update(req: AuthRequest, res: Response, next: NextFunction
     );
     res.json(updated);
   } catch (err) {
+    const message = getMessage(err);
+    if (isValidationError(message)) {
+      res.status(400).json({ error: message });
+      return;
+    }
     next(err);
   }
 }

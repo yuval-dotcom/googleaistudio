@@ -161,6 +161,12 @@ export async function geocodeQuery(rawQuery: unknown): Promise<GeocodePoint | nu
       if (error instanceof GeocodeTimeoutError) {
         throw error;
       }
+      console.error('Geocode request encountered unexpected error', {
+        query,
+        message: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      });
+      cacheSetNegative(query);
       return null;
     })
     .finally(() => {

@@ -11,7 +11,11 @@ function toOptionalNumber(value: UnitInput['sizeSqm']) {
   if (value === undefined || value === null || value === '') {
     return undefined;
   }
-  return Number(value);
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error('sizeSqm must be a valid number');
+  }
+  return parsed;
 }
 
 export async function getUnitsByAssetId(assetId: string) {
@@ -57,7 +61,7 @@ export async function updateUnit(unitId: string, assetId: string, data: UnitInpu
 
   const updateData: Prisma.UnitUpdateInput = {
     ...(data.description != null && { description: data.description }),
-    ...(data.sizeSqm !== undefined && { sizeSqm: toOptionalNumber(data.sizeSqm) }),
+    ...(data.sizeSqm != null && data.sizeSqm !== '' && { sizeSqm: toOptionalNumber(data.sizeSqm) }),
     ...(data.status != null && { status: data.status }),
   };
 
