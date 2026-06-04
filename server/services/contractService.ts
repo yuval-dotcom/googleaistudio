@@ -9,8 +9,37 @@ export interface ContractInput {
   fileUrl?: string | null;
 }
 
-function toNullableDate(value: ContractInput['startDate']) {
-  return value ? new Date(value) : null;
+function parseMonthlyRent(value: ContractInput['monthlyRent']) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error('monthlyRent must be a valid number');
+  }
+  return parsed;
+}
+
+function parseCreateDate(value: ContractInput['startDate'], fieldName: string) {
+  if (value === undefined || value === null || value === '') {
+    return undefined;
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`${fieldName} must be a valid date`);
+  }
+  return parsed;
+}
+
+function parseUpdateDate(value: ContractInput['startDate'], fieldName: string) {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null || value === '') {
+    return null;
+  }
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    throw new Error(`${fieldName} must be a valid date`);
+  }
+  return parsed;
 }
 
 export async function getContractsByUnitId(unitId: string) {
@@ -35,9 +64,9 @@ export async function createContract(unitId: string, data: ContractInput) {
     data: {
       unitId,
       tenantName: data.tenantName ?? undefined,
-      monthlyRent: Number(data.monthlyRent),
-      startDate: data.startDate ? new Date(data.startDate) : undefined,
-      endDate: data.endDate ? new Date(data.endDate) : undefined,
+      monthlyRent: parseMonthlyRent(data.monthlyRent),
+      startDate: parseCreateDate(data.startDate, 'startDate'),
+      endDate: parseCreateDate(data.endDate, 'endDate'),
       fileUrl: data.fileUrl ?? undefined,
     },
   });
@@ -49,12 +78,14 @@ export async function updateContract(
   data: ContractInput,
 ) {
   await prisma.contract.findFirstOrThrow({ where: { id: contractId, unitId } });
+  const startDate = parseUpdateDate(data.startDate, 'startDate');
+  const endDate = parseUpdateDate(data.endDate, 'endDate');
 
   const updateData: Prisma.ContractUpdateInput = {
     ...(data.tenantName !== undefined && { tenantName: data.tenantName }),
-    ...(data.monthlyRent !== undefined && { monthlyRent: Number(data.monthlyRent) }),
-    ...(data.startDate !== undefined && { startDate: toNullableDate(data.startDate) }),
-    ...(data.endDate !== undefined && { endDate: toNullableDate(data.endDate) }),
+    ...(data.monthlyRent !== undefined && { monthlyRent: parseMonthlyRent(data.monthlyRent) }),
+    ...(startDate !== undefined && { startDate }),
+    ...(endDate !== undefined && { endDate }),
     ...(data.fileUrl !== undefined && { fileUrl: data.fileUrl }),
   };
 

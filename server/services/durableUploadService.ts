@@ -83,6 +83,16 @@ function toAbsoluteStorageUrl(normalizedBase: string, signedUrl: string) {
   return `${normalizedBase}/storage/v1/${signedUrl.replace(/^\/+/, '')}`;
 }
 
+async function fetchWithTimeout(url: string, init: RequestInit) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function isDurableUploadConfigured() {
   const { url, serviceRoleKey, bucket } = getSupabaseConfig();
   return Boolean(url && serviceRoleKey && bucket);
@@ -159,22 +169,44 @@ export async function createSignedDurableUrl({
 
   const normalizedBase = getNormalizedBaseUrl(url);
   const signUrl = `${normalizedBase}/storage/v1/object/sign/${bucket}/${encodeObjectPath(objectPath)}`;
-  const response = await fetch(signUrl, {
-    method: 'POST',
-    headers: getStorageHeaders(serviceRoleKey, { 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ expiresIn: expiresInSeconds }),
-  });
 
-  const body = (await response.json().catch(() => ({}))) as SupabaseSignedUrlResponse;
-  if (!response.ok) {
-    throw new Error(`Failed to sign durable upload (${response.status}): ${JSON.stringify(body)}`);
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
+    try {
+      const response = await fetchWithTimeout(signUrl, {
+        method: 'POST',
+        headers: getStorageHeaders(serviceRoleKey, { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ expiresIn: expiresInSeconds }),
+      });
+
+      const body = (await response.json().catch(() => ({}))) as SupabaseSignedUrlResponse;
+      if (response.ok) {
+        const signedUrl = body.signedURL || body.signedUrl || body.url;
+        if (!signedUrl) {
+          throw new Error('Supabase did not return a signed URL');
+        }
+        return toAbsoluteStorageUrl(normalizedBase, signedUrl);
+      }
+
+      const err = new DurableUploadError(`Failed to sign durable upload (${response.status}): ${JSON.stringify(body)}`);
+      if (!RETRYABLE_STATUS.has(response.status)) {
+        err.nonRetryable = true;
+        throw err;
+      }
+      lastError = err;
+    } catch (error) {
+      if (error instanceof DurableUploadError && error.nonRetryable) {
+        throw error;
+      }
+      lastError = error instanceof Error ? error : new Error('Unknown durable sign error');
+    }
+
+    if (attempt < MAX_RETRIES) {
+      await sleep(BASE_DELAY_MS * 2 ** (attempt - 1));
+    }
   }
 
-  const signedUrl = body.signedURL || body.signedUrl || body.url;
-  if (!signedUrl) {
-    throw new Error('Supabase did not return a signed URL');
-  }
-  return toAbsoluteStorageUrl(normalizedBase, signedUrl);
+  throw lastError || new Error('Failed to sign durable upload after retries');
 }
 
 export async function deleteFromDurableStorage({ objectPath }: DurableObjectPathInput) {
@@ -184,14 +216,40 @@ export async function deleteFromDurableStorage({ objectPath }: DurableObjectPath
   }
 
   const normalizedBase = getNormalizedBaseUrl(url);
-  const response = await fetch(`${normalizedBase}/storage/v1/object/${bucket}`, {
-    method: 'DELETE',
-    headers: getStorageHeaders(serviceRoleKey, { 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ prefixes: [String(objectPath || '').replace(/^\/+/, '')] }),
-  });
+  const deleteUrl = `${normalizedBase}/storage/v1/object/${bucket}`;
+  const body = JSON.stringify({ prefixes: [String(objectPath || '').replace(/^\/+/, '')] });
 
-  if (!response.ok && response.status !== 404) {
-    const bodyText = await response.text().catch(() => '');
-    throw new Error(`Failed to delete durable upload (${response.status}): ${bodyText}`);
+  let lastError: Error | null = null;
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
+    try {
+      const response = await fetchWithTimeout(deleteUrl, {
+        method: 'DELETE',
+        headers: getStorageHeaders(serviceRoleKey, { 'Content-Type': 'application/json' }),
+        body,
+      });
+
+      if (response.ok || response.status === 404) {
+        return;
+      }
+
+      const bodyText = await response.text().catch(() => '');
+      const err = new DurableUploadError(`Failed to delete durable upload (${response.status}): ${bodyText}`);
+      if (!RETRYABLE_STATUS.has(response.status)) {
+        err.nonRetryable = true;
+        throw err;
+      }
+      lastError = err;
+    } catch (error) {
+      if (error instanceof DurableUploadError && error.nonRetryable) {
+        throw error;
+      }
+      lastError = error instanceof Error ? error : new Error('Unknown durable delete error');
+    }
+
+    if (attempt < MAX_RETRIES) {
+      await sleep(BASE_DELAY_MS * 2 ** (attempt - 1));
+    }
   }
+
+  throw lastError || new Error('Failed to delete durable upload after retries');
 }

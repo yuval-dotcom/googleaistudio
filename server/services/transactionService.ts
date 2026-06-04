@@ -13,6 +13,14 @@ function normalizeTransactionType(type: TransactionInput['type']): TransactionTy
   return String(type).toUpperCase() as TransactionType;
 }
 
+function parseAmount(value: number | string | null | undefined) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error('amount must be a valid number');
+  }
+  return parsed;
+}
+
 function toTransactionData(data: TransactionInput): Prisma.TransactionUncheckedCreateInput {
   const { assetId, type, amount, date, description } = data;
   if (!assetId || !type || amount == null) {
@@ -22,7 +30,7 @@ function toTransactionData(data: TransactionInput): Prisma.TransactionUncheckedC
   return {
     assetId,
     type: normalizeTransactionType(type),
-    amount: Number(amount),
+    amount: parseAmount(amount),
     date: date ? new Date(date) : undefined,
     description: description ?? undefined,
   };
@@ -95,13 +103,16 @@ export async function updateTransaction(
       }
     }
   }
+  if ('amount' in data && data.amount == null) {
+    throw new Error('Amount cannot be null');
+  }
 
   return prisma.transaction.update({
     where: { id },
     data: {
       ...(data.assetId != null && { assetId: data.assetId }),
       ...(data.type != null && { type: normalizeTransactionType(data.type) }),
-      ...(data.amount !== undefined && { amount: Number(data.amount) }),
+      ...(data.amount != null && { amount: parseAmount(data.amount) }),
       ...(data.date !== undefined && { date: data.date ? new Date(data.date) : undefined }),
       ...(data.description !== undefined && { description: data.description }),
     },

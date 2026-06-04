@@ -53,11 +53,27 @@ function normalizeAssetType(type: DealInput['assetType']): AssetType {
 }
 
 function toNumber(value: number | string | null | undefined, fallback = 0) {
-  return value == null ? fallback : Number(value);
+  if (value == null) {
+    return fallback;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
 }
 
 function toNullableNumber(value: number | string | null | undefined) {
-  return value == null ? null : Number(value);
+  if (value == null) {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function parseRequiredNumber(value: number | string | null | undefined, fieldName: string) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error(`${fieldName} must be a valid number`);
+  }
+  return parsed;
 }
 
 export function computeMetrics(deal: Pick<
@@ -107,14 +123,16 @@ export async function createDeal(data: DealInput): Promise<DealWithMetrics> {
   if (!data.name || !data.assetType || data.purchasePrice == null || data.equityAmount == null) {
     throw new Error('name, assetType, purchasePrice and equityAmount are required');
   }
+  const purchasePrice = parseRequiredNumber(data.purchasePrice, 'purchasePrice');
+  const equityAmount = parseRequiredNumber(data.equityAmount, 'equityAmount');
 
   const deal = await prisma.potentialDeal.create({
     data: {
       name: data.name,
       location: data.location ?? null,
       assetType: normalizeAssetType(data.assetType),
-      purchasePrice: Number(data.purchasePrice),
-      equityAmount: Number(data.equityAmount),
+      purchasePrice,
+      equityAmount,
       loanAmount: toNumber(data.loanAmount),
       interestRate: toNullableNumber(data.interestRate),
       holdYears: toNullableNumber(data.holdYears),

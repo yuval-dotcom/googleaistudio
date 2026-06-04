@@ -1,4 +1,5 @@
 import type { UserRole } from '@prisma/client';
+import { createHash, timingSafeEqual } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
 import * as authService from '../services/authService.js';
 import * as authMiddleware from '../middleware/authMiddleware.js';
@@ -22,6 +23,16 @@ function getBody(req: Request): AuthBody {
 
 function getMessage(err: unknown, fallback = 'Server error') {
   return err instanceof Error ? err.message : fallback;
+}
+
+function secretsMatch(providedSecret: unknown, expectedSecret: string) {
+  if (!providedSecret) {
+    return false;
+  }
+  const candidate = Array.isArray(providedSecret) ? providedSecret[0] : providedSecret;
+  const candidateHash = createHash('sha256').update(String(candidate)).digest();
+  const expectedHash = createHash('sha256').update(expectedSecret).digest();
+  return timingSafeEqual(candidateHash, expectedHash);
 }
 
 export async function register(req: Request, res: Response, _next?: NextFunction) {
@@ -191,7 +202,7 @@ export async function adminResetPassword(req: Request, res: Response, _next?: Ne
 
   const body = getBody(req);
   const providedSecret = req.headers['x-admin-secret'] || body.adminSecret;
-  if (!providedSecret || String(providedSecret) !== adminSecret) {
+  if (!secretsMatch(providedSecret, adminSecret)) {
     res.status(401).json({ error: 'Unauthorized' });
     return;
   }

@@ -20,6 +20,7 @@ interface AuthRequest extends Request {
 const UPLOAD_DIR = getUploadsDir();
 const MAX_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXT = ['.pdf', '.png', '.jpg', '.jpeg'];
+const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg']);
 
 function ensureUploadsDir() {
   if (!fs.existsSync(UPLOAD_DIR)) {
@@ -144,13 +145,17 @@ function normalizeObjectPathForRequest(uploadPath: unknown, userId: unknown) {
     : normalizeLocalObjectPath(uploadPath);
 }
 
+function getUploadType(fileName: string) {
+  return IMAGE_EXT.has(path.extname(fileName).toLowerCase()) ? 'image' : 'pdf';
+}
+
 export async function handleUpload(req: AuthRequest, res: Response) {
   if (!req.file) {
     res.status(400).json({ error: 'No file uploaded' });
     return;
   }
 
-  const type = req.file.mimetype?.startsWith('image/') ? 'image' : 'pdf';
+  const type = getUploadType(req.file.originalname || req.file.filename);
 
   if (process.env.VERCEL) {
     if (!isDurableUploadConfigured()) {

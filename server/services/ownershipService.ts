@@ -6,6 +6,14 @@ export interface OwnershipInput {
   percentage?: number | string | null;
 }
 
+function parsePercentage(value: number | string | null | undefined) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) {
+    throw new Error('percentage must be a valid number');
+  }
+  return parsed;
+}
+
 export async function getOwnershipsByAssetId(assetId: string) {
   return prisma.ownership.findMany({
     where: { assetId },
@@ -28,7 +36,7 @@ export async function createOwnership(assetId: string, data: OwnershipInput) {
     data: {
       assetId,
       entityName: data.entityName,
-      percentage: Number(data.percentage),
+      percentage: parsePercentage(data.percentage),
     },
   });
 }
@@ -42,7 +50,7 @@ export async function updateOwnership(
 
   const updateData: Prisma.OwnershipUpdateInput = {
     ...(data.entityName != null && { entityName: data.entityName }),
-    ...(data.percentage !== undefined && { percentage: Number(data.percentage) }),
+    ...(data.percentage != null && { percentage: parsePercentage(data.percentage) }),
   };
 
   return prisma.ownership.update({

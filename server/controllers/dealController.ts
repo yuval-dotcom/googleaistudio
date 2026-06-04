@@ -33,7 +33,7 @@ export async function create(req: Request, res: Response, next: NextFunction) {
     res.status(201).json(result);
   } catch (err) {
     const message = getMessage(err);
-    if (message.includes('required')) {
+    if (message.includes('required') || message.includes('valid number')) {
       res.status(400).json({ error: message });
       return;
     }

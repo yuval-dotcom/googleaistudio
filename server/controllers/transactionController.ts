@@ -1,12 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
+import { getMessage, isValidationError } from './controllerUtils.js';
 import * as transactionService from '../services/transactionService.js';
 
 interface AuthRequest extends Request {
   userId?: string;
-}
-
-function getMessage(err: unknown, fallback = 'Server error') {
-  return err instanceof Error ? err.message : fallback;
 }
 
 export async function list(req: AuthRequest, res: Response, next: NextFunction) {
@@ -49,7 +46,7 @@ export async function create(req: AuthRequest, res: Response, next: NextFunction
     res.status(201).json(transaction);
   } catch (err) {
     const message = getMessage(err);
-    if (message.includes('required')) {
+    if (isValidationError(message)) {
       res.status(400).json({ error: message });
       return;
     }
@@ -75,6 +72,10 @@ export async function update(req: AuthRequest, res: Response, next: NextFunction
     res.json(updated);
   } catch (err) {
     const message = getMessage(err);
+    if (isValidationError(message)) {
+      res.status(400).json({ error: message });
+      return;
+    }
     if (message === 'Asset not found') {
       res.status(404).json({ error: message });
       return;

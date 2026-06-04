@@ -27,6 +27,10 @@ export async function handleAiRequest(req: Request, res: Response) {
   }
 
   const { prompt = '', systemInstruction, stream = false } = (req.body as AiRequestBody) || {};
+  if (!prompt.trim()) {
+    res.status(400).json({ error: 'prompt is required' });
+    return;
+  }
 
   try {
     if (stream) {
@@ -34,8 +38,12 @@ export async function handleAiRequest(req: Request, res: Response) {
       res.setHeader('Cache-Control', 'no-cache');
       res.setHeader('Connection', 'keep-alive');
 
-      for await (const text of generateTextStream(apiKey, { prompt, systemInstruction })) {
-        res.write(`data: ${JSON.stringify({ text })}\n\n`);
+      try {
+        for await (const text of generateTextStream(apiKey, { prompt, systemInstruction })) {
+          res.write(`data: ${JSON.stringify({ text })}\n\n`);
+        }
+      } catch (err) {
+        res.write(`data: ${JSON.stringify({ error: getMessage(err) })}\n\n`);
       }
 
       res.write('data: [DONE]\n\n');
