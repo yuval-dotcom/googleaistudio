@@ -51,6 +51,20 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   assets       Asset[]
+  aiUsages     AiUsage[]
+}
+
+model AiUsage {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  count       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, periodStart])
+  @@index([periodStart])
 }
 
 // 1. טבלת נכסים (הנכס הפיזי, הקרן או נכס פנסיוני)

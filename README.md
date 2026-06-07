@@ -19,6 +19,7 @@ View your app in AI Studio: https://ai.studio/apps/drive/1jviDTpVMtGV-uakToRHlml
    - **ADMIN_EMAILS** – optional comma-separated list of emails that should become admins.
    - **SUPABASE_URL** / **SUPABASE_SERVICE_ROLE_KEY** / **SUPABASE_STORAGE_BUCKET** – required for document uploads in Vercel.
    - **GEMINI_API_KEY** – optional server-side AI features.
+   - **AI_DAILY_LIMIT** – optional daily AI interaction quota per user. Defaults to `20`; set `0` to disable.
 3. Run the app: `npm run dev`
 
 The app runs at http://localhost:3000. AI requests go through `/api/ai` on the same server so the Gemini key never reaches the client.
@@ -81,6 +82,7 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
    - `JWT_SECRET`
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` אם בודקים העלאות קבצים כמו production.
    - `GEMINI_API_KEY` רק אם בודקים AI.
+   - `AI_DAILY_LIMIT` אופציונלי: מגבלת אינטראקציות AI יומית לכל משתמש. ברירת מחדל `20`, ערך `0` מבטל את המגבלה.
 3. **בדיקת env:** `npm run check:prod-env`.
 4. **מסד נתונים:** `npm run db:generate` ואז `npm run db:migrate:deploy` (או `npx prisma db push` לפיתוח).
 5. **ייבוא Excel:** חבילת `xlsx` לא מותקנת כתלות production בגלל אזהרות אבטחה לא פתורות. אם צריך ייבוא נוסף, נריץ אותו ככלי מקומי זמני ומבוקר, לא כחלק מהאפליקציה הפרוסה.
@@ -102,6 +104,7 @@ Tests use [Vitest](https://vitest.dev/) and [React Testing Library](https://test
    - `ADMIN_EMAILS` – אופציונלי אך מומלץ: רשימת מיילים של מנהלים, מופרדת בפסיקים.
    - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_STORAGE_BUCKET` – חובה אם מעלים קבצים ב-Vercel. ה-bucket יכול להיות פרטי; האפליקציה יוצרת signed URLs זמניים.
    - `GEMINI_API_KEY` – אופציונלי, רק לפיצ'רים של AI.
+   - `AI_DAILY_LIMIT` – אופציונלי, מגבלת אינטראקציות AI יומית לכל משתמש. ברירת מחדל `20`, ערך `0` מבטל את המגבלה.
    - `PORT` – (אופציונלי) פורט השרת, ברירת מחדל 3000.
 3. **בדיקת env:** `npm run check:prod-env`.
 4. **מסד נתונים:** באותו שרת/סביבה הרץ `npm run db:migrate:deploy` מול ה־`DATABASE_URL` של production.

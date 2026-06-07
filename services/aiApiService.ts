@@ -2,6 +2,8 @@
  * Client-side AI API. Calls our backend /api/ai so the Gemini key never leaves the server.
  */
 
+import { getToken } from './nodeAuthService';
+
 const API_AI = '/api/ai';
 
 export interface GenerateOptions {
@@ -14,10 +16,18 @@ export interface GenerateStreamOptions extends GenerateOptions {
   onChunk: (text: string) => void;
 }
 
+function authHeaders(): HeadersInit {
+  const token = getToken();
+  return {
+    'Content-Type': 'application/json',
+    ...(token && { Authorization: `Bearer ${token}` }),
+  };
+}
+
 export async function generate(options: GenerateOptions): Promise<{ text: string }> {
   const res = await fetch(API_AI, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({
       prompt: options.prompt,
       systemInstruction: options.systemInstruction,
@@ -37,7 +47,7 @@ export async function generateStream(
   const { onChunk, ...rest } = options;
   const res = await fetch(API_AI, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(),
     body: JSON.stringify({ ...rest, stream: true }),
   });
   if (!res.ok) {

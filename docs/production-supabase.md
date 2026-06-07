@@ -25,6 +25,7 @@ cp .env.example .env
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPABASE_STORAGE_BUCKET`
 - `JWT_SECRET`
+- `AI_DAILY_LIMIT` אופציונלי, ברירת מחדל `20`, קובע כמה אינטראקציות AI מותרות לכל משתמש ביום.
 
 ליצירת `JWT_SECRET` במק:
 
@@ -80,6 +81,7 @@ npm run db:migrate:deploy
 - `SUPABASE_SERVICE_ROLE_KEY`
 - `SUPABASE_STORAGE_BUCKET`
 - `GEMINI_API_KEY` אם רוצים AI
+- `AI_DAILY_LIMIT` אופציונלי, למשל `20`. ערך `0` מבטל את המגבלה.
 
 שים את המייל שלך ב־`ADMIN_EMAILS` כדי שמסך ניהול המשתמשים ייפתח עבורך, למשל:
 

@@ -1,4 +1,6 @@
 import type { Request, Response } from 'express';
+import type { AuthRequest } from '../middleware/authMiddleware.js';
+import { claimAiInteraction, type AiQuotaResult } from '../services/aiUsageService.js';
 import { isRateLimitAllowed } from '../services/rateLimiterService.js';
 import { generateText, generateTextStream } from '../services/aiService.js';
 
@@ -12,7 +14,13 @@ function getMessage(err: unknown, fallback = 'Server error') {
   return err instanceof Error ? err.message : fallback;
 }
 
-export async function handleAiRequest(req: Request, res: Response) {
+function setQuotaHeaders(res: Response, quota: AiQuotaResult): void {
+  if (quota.limit != null) res.setHeader('X-AI-Daily-Limit', String(quota.limit));
+  if (quota.remaining != null) res.setHeader('X-AI-Daily-Remaining', String(quota.remaining));
+  res.setHeader('X-AI-Daily-Reset', quota.resetAt);
+}
+
+export async function handleAiRequest(req: AuthRequest & Request, res: Response) {
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
 
   if (!isRateLimitAllowed(ip)) {
@@ -33,6 +41,22 @@ export async function handleAiRequest(req: Request, res: Response) {
   }
 
   try {
+    if (!req.userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
+    const quota = await claimAiInteraction(req.userId);
+    setQuotaHeaders(res, quota);
+
+    if (!quota.allowed) {
+      res.status(429).json({
+        error: 'Daily AI interaction limit reached. Please try again tomorrow.',
+        quota,
+      });
+      return;
+    }
+
     if (stream) {
       res.setHeader('Content-Type', 'text/event-stream');
       res.setHeader('Cache-Control', 'no-cache');

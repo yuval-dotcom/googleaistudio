@@ -4,12 +4,17 @@ vi.mock('../../../server/services/rateLimiterService.js', () => ({
   isRateLimitAllowed: vi.fn(),
 }));
 
+vi.mock('../../../server/services/aiUsageService.js', () => ({
+  claimAiInteraction: vi.fn(),
+}));
+
 vi.mock('../../../server/services/aiService.js', () => ({
   generateText: vi.fn(),
   generateTextStream: vi.fn(),
 }));
 
 import { isRateLimitAllowed } from '../../../server/services/rateLimiterService.js';
+import { claimAiInteraction } from '../../../server/services/aiUsageService.js';
 import { generateText, generateTextStream } from '../../../server/services/aiService.js';
 import { handleAiRequest } from '../../../server/controllers/aiController.js';
 
@@ -33,6 +38,13 @@ describe('aiController', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.GEMINI_API_KEY = 'test-key';
+    claimAiInteraction.mockResolvedValue({
+      allowed: true,
+      limit: 20,
+      used: 1,
+      remaining: 19,
+      resetAt: '2026-06-05T00:00:00.000Z',
+    });
   });
 
   it('returns 429 when rate limit blocks request', async () => {
@@ -61,19 +73,50 @@ describe('aiController', () => {
   it('returns JSON when stream is false', async () => {
     isRateLimitAllowed.mockReturnValue(true);
     generateText.mockResolvedValue({ text: 'ok' });
-    const req = { ip: '127.0.0.1', body: { prompt: 'hello', stream: false } };
+    const req = { ip: '127.0.0.1', userId: 'user-1', body: { prompt: 'hello', stream: false } };
     const res = makeRes();
 
     await handleAiRequest(req, res);
 
+    expect(claimAiInteraction).toHaveBeenCalledWith('user-1');
     expect(generateText).toHaveBeenCalledWith('test-key', { prompt: 'hello', systemInstruction: undefined });
+    expect(res.setHeader).toHaveBeenCalledWith('X-AI-Daily-Limit', '20');
+    expect(res.setHeader).toHaveBeenCalledWith('X-AI-Daily-Remaining', '19');
     expect(res.json).toHaveBeenCalledWith({ text: 'ok' });
+  });
+
+  it('returns 429 when daily user quota is exhausted', async () => {
+    isRateLimitAllowed.mockReturnValue(true);
+    claimAiInteraction.mockResolvedValue({
+      allowed: false,
+      limit: 20,
+      used: 20,
+      remaining: 0,
+      resetAt: '2026-06-05T00:00:00.000Z',
+    });
+    const req = { ip: '127.0.0.1', userId: 'user-1', body: { prompt: 'hello', stream: false } };
+    const res = makeRes();
+
+    await handleAiRequest(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(429);
+    expect(res.json).toHaveBeenCalledWith({
+      error: 'Daily AI interaction limit reached. Please try again tomorrow.',
+      quota: {
+        allowed: false,
+        limit: 20,
+        used: 20,
+        remaining: 0,
+        resetAt: '2026-06-05T00:00:00.000Z',
+      },
+    });
+    expect(generateText).not.toHaveBeenCalled();
   });
 
   it('streams SSE response when stream=true', async () => {
     isRateLimitAllowed.mockReturnValue(true);
     generateTextStream.mockReturnValue(makeStream(['first', 'second']));
-    const req = { ip: '127.0.0.1', body: { prompt: 'hello', stream: true } };
+    const req = { ip: '127.0.0.1', userId: 'user-1', body: { prompt: 'hello', stream: true } };
     const res = makeRes();
 
     await handleAiRequest(req, res);
@@ -94,7 +137,7 @@ describe('aiController', () => {
   it('returns 500 when service throws', async () => {
     isRateLimitAllowed.mockReturnValue(true);
     generateText.mockRejectedValue(new Error('boom'));
-    const req = { ip: '127.0.0.1', body: { prompt: 'hello' } };
+    const req = { ip: '127.0.0.1', userId: 'user-1', body: { prompt: 'hello' } };
     const res = makeRes();
 
     await handleAiRequest(req, res);

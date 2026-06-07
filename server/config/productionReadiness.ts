@@ -1,6 +1,6 @@
 const REQUIRED_ENV = ['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET'] as const;
 const STORAGE_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_STORAGE_BUCKET'] as const;
-const OPTIONAL_ENV = ['GEMINI_API_KEY', 'ADMIN_EMAILS'] as const;
+const OPTIONAL_ENV = ['GEMINI_API_KEY', 'AI_DAILY_LIMIT', 'ADMIN_EMAILS'] as const;
 
 type EnvMap = NodeJS.ProcessEnv | Record<string, string | undefined>;
 
@@ -14,6 +14,12 @@ function hasUsableValue(value: unknown) {
 
 function getMissing(keys: readonly string[], env: EnvMap) {
   return keys.filter((key) => !hasUsableValue(env[key]));
+}
+
+function getOptionalAiDailyLimit(env: EnvMap) {
+  if (!hasUsableValue(env.AI_DAILY_LIMIT)) return 20;
+  const parsed = Number.parseInt(String(env.AI_DAILY_LIMIT), 10);
+  return Number.isFinite(parsed) ? Math.max(0, parsed) : 20;
 }
 
 export function getProductionReadiness(env: EnvMap = process.env) {
@@ -42,6 +48,7 @@ export function getProductionReadiness(env: EnvMap = process.env) {
     ai: {
       configured: hasUsableValue(env.GEMINI_API_KEY),
       optional: true,
+      dailyLimit: getOptionalAiDailyLimit(env),
     },
   };
 

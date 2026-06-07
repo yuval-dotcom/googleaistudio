@@ -96,9 +96,15 @@ Rules:
       });
     } catch (err: unknown) {
       console.error('AI Error:', err);
+      const message = err instanceof Error ? err.message : '';
+      const isLimitError = /limit|429|too many/i.test(message);
       const errorMsg = lang === 'en'
-        ? "I'm sorry, I'm having trouble connecting to my analysis engine right now."
-        : "מצטער, אני מתקשה להתחבר למנוע הניתוח שלי כרגע.";
+        ? (isLimitError
+          ? "You've reached today's AI interaction limit. Please try again tomorrow."
+          : "I'm sorry, I'm having trouble connecting to my analysis engine right now.")
+        : (isLimitError
+          ? "הגעת למגבלת השימוש היומית של ה-AI. אפשר לנסות שוב מחר."
+          : "מצטער, אני מתקשה להתחבר למנוע הניתוח שלי כרגע.");
       setMessages(prev => prev.map(m => m.id === botMessageId ? { ...m, text: errorMsg } : m));
     } finally {
       setIsTyping(false);
