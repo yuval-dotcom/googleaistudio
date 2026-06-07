@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">SPY app icon</title>
+  <desc id="desc">A navy and bronze app icon with the letters SPY.</desc>
+  <defs>
+    <linearGradient id="bg" x1="86" x2="426" y1="38" y2="474" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#273656" />
+      <stop offset="0.58" stop-color="#172033" />
+      <stop offset="1" stop-color="#3e2b25" />
+    </linearGradient>
+    <linearGradient id="line" x1="92" x2="420" y1="88" y2="410" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f3dfb7" />
+      <stop offset="0.52" stop-color="#b99150" />
+      <stop offset="1" stop-color="#7a5a31" />
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#08101f" flood-opacity="0.35" />
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="110" fill="url(#bg)" />
+  <path d="M96 335V152h115v64h95v-64h110v183h-58V207h-48v128h-58V270h-95v65h-61Z" fill="#fff8ea" opacity="0.96" filter="url(#shadow)" />
+  <path d="M111 365h290M111 131h290M111 131v234M401 131v234" fill="none" stroke="url(#line)" stroke-width="12" stroke-linecap="round" opacity="0.88" />
+  <text x="256" y="405" text-anchor="middle" fill="#f5dfb4" font-family="Josefin Sans, Inter, Arial, sans-serif" font-size="66" font-weight="700" letter-spacing="0">SPY</text>
+</svg>

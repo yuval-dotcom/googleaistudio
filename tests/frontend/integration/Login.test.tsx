@@ -20,7 +20,7 @@ describe('Login', () => {
 
   it('renders app title and Real Estate Tracker', () => {
     render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
-    expect(screen.getByRole('heading', { name: /RE Investor Pro/i })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /SPY/i })).toBeInTheDocument();
     expect(screen.getByText(/Real Estate Tracker/i)).toBeInTheDocument();
   });
 

@@ -1,0 +1,25 @@
+{
+  "name": "SPY Real Estate Manager",
+  "short_name": "SPY",
+  "description": "Private real estate portfolio manager for assets, partners, leases, tax reports, and ownership views.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8f4eb",
+  "theme_color": "#1f2a44",
+  "icons": [
+    {
+      "src": "/icons/spy-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

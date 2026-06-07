@@ -45,7 +45,7 @@ export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
 const AppLoading = () => (
   <div className="h-full flex flex-col items-center justify-center bg-[#151a28] text-[#fbf3df]">
     <Loader2 className="animate-spin mb-4" size={32} />
-    <p className="text-xs font-black uppercase animate-pulse">Real Estate Manager</p>
+    <p className="text-xs font-black uppercase animate-pulse">SPY Real Estate Manager</p>
   </div>
 );
 

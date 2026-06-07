@@ -75,7 +75,7 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
         
         <div>
           <p className="text-[10px] font-black uppercase text-brand-600 mb-1">Private Portfolio Office</p>
-          <h1 className="font-display text-3xl font-bold text-estate-ink">RE Investor Pro</h1>
+          <h1 className="font-display text-3xl font-bold text-estate-ink">SPY</h1>
           <p className="text-estate-muted text-sm">Real Estate Tracker</p>
         </div>
 

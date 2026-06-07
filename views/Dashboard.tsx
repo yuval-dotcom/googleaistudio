@@ -474,7 +474,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
       <section className="mx-auto max-w-6xl px-4 pt-5 pb-6 text-estate-ink md:px-8 lg:pt-8">
         <header className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[9px] font-black uppercase text-brand-600">Real Estate Manager</p>
+            <p className="text-[9px] font-black uppercase text-brand-600">SPY Real Estate Manager</p>
             <h1 className="mt-1 font-display text-3xl font-bold text-estate-ink">{t('dashboard', lang)}</h1>
             <p className="text-[11px] font-bold text-estate-muted">{selectedScope.label}</p>
           </div>
