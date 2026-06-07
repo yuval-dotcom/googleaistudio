@@ -106,6 +106,8 @@ model Asset {
   loans           Loan[]
   transactions    Transaction[]
   bankAccounts    BankAccount[]
+
+  @@index([userId])
 }
 
 // 2. משקיעים / גופים מחזיקים
@@ -131,6 +133,9 @@ model Ownership {
 
   entityName      String        // שם המחזיק (למשל: "קרן טל", "ג.מ אגם")
   percentage      Float         // אחוז החזקה, למשל 0.25 עבור 25%
+
+  @@index([assetId])
+  @@index([investorId])
 }
 
 // 4. טבלת יחידות (שוכרים בתוך הנכס - חנויות, משרדים וכו')
@@ -143,6 +148,8 @@ model Unit {
   status          String        @default("Vacant") // "Rented", "Vacant"
 
   contracts       Contract[]
+
+  @@index([assetId])
 }
 
 // 5. טבלת חוזים (מקושרת ליחידה ספציפית)
@@ -161,6 +168,8 @@ model Contract {
   delayDaysAllowed Int?            // ימי עיכוב מותר לפני התראה
 
   fileUrl          String?         // קישור לקובץ החוזה (PDF)
+
+  @@index([unitId])
 }
 
 // 6. טבלת הלוואות ומינוף
@@ -173,6 +182,8 @@ model Loan {
   monthlyPayment     Float         // סך ההחזר החודשי הכולל
   principalPayment   Float         // החזר ע"ח הקרן (Principal)
   interestPayment    Float         // החזר ע"ח הריבית (Interest)
+
+  @@index([assetId])
 }
 
 // 7. טבלת תזרים - הכנסות והוצאות בפועל
@@ -184,6 +195,8 @@ model Transaction {
   amount          Float
   date            DateTime        @default(now())
   description     String?         // פירוט (למשל "שכר דירה מרץ")
+
+  @@index([assetId])
 }
 
 // 8. חשבונות בנק מקושרים לנכסים (הכנה לסינכרון עתידי)
@@ -196,6 +209,8 @@ model BankAccount {
   accountRef      String?  // מזהה חיצוני לספק Open Banking / הנהלת חשבונות
   currency        String?  // NIS / USD וכו'
   createdAt       DateTime @default(now())
+
+  @@index([assetId])
 }
 
 // 9. עסקאות חדשות לבחינה (אנליזה ולא נכס קיים)
