@@ -1,23 +1,31 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
   <title id="title">SPY app icon</title>
-  <desc id="desc">A navy and bronze app icon with the letters SPY.</desc>
+  <desc id="desc">A navy and bronze app icon with SPY and a family office skyline.</desc>
   <defs>
-    <linearGradient id="bg" x1="86" x2="426" y1="38" y2="474" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#273656" />
-      <stop offset="0.58" stop-color="#172033" />
-      <stop offset="1" stop-color="#3e2b25" />
+    <linearGradient id="bg" x1="78" x2="434" y1="36" y2="476" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#29395a" />
+      <stop offset="0.54" stop-color="#172033" />
+      <stop offset="1" stop-color="#3f2d27" />
     </linearGradient>
-    <linearGradient id="line" x1="92" x2="420" y1="88" y2="410" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f3dfb7" />
-      <stop offset="0.52" stop-color="#b99150" />
-      <stop offset="1" stop-color="#7a5a31" />
+    <linearGradient id="gold" x1="88" x2="430" y1="112" y2="376" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f5dfb4" />
+      <stop offset="0.55" stop-color="#b99150" />
+      <stop offset="1" stop-color="#785936" />
     </linearGradient>
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
-      <feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#08101f" flood-opacity="0.35" />
+      <feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#08101f" flood-opacity="0.36" />
     </filter>
   </defs>
+
   <rect width="512" height="512" rx="110" fill="url(#bg)" />
-  <path d="M96 335V152h115v64h95v-64h110v183h-58V207h-48v128h-58V270h-95v65h-61Z" fill="#fff8ea" opacity="0.96" filter="url(#shadow)" />
-  <path d="M111 365h290M111 131h290M111 131v234M401 131v234" fill="none" stroke="url(#line)" stroke-width="12" stroke-linecap="round" opacity="0.88" />
-  <text x="256" y="405" text-anchor="middle" fill="#f5dfb4" font-family="Josefin Sans, Inter, Arial, sans-serif" font-size="66" font-weight="700" letter-spacing="0">SPY</text>
+  <path d="M70 356H442" stroke="#f5dfb4" stroke-width="10" stroke-linecap="round" opacity="0.74" />
+
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#shadow)">
+    <path d="M92 356V248h58v108M150 356V186h74v170M224 356V138h88v218M312 356V210h70v146M382 356V256h58v100" stroke="#fff8ea" stroke-width="15" opacity="0.96" />
+    <path d="M92 248l29-26 29 26M150 186l37-31 37 31M224 138l44-30 44 30M312 210l35-27 35 27M382 256l29-24 29 24" stroke="url(#gold)" stroke-width="13" />
+    <path d="M112 278h20M112 310h20M172 216h30M172 250h30M172 284h30M172 318h30M246 172h42M246 208h42M246 244h42M246 280h42M246 316h42M332 238h30M332 272h30M332 306h30M402 282h20M402 314h20" stroke="#172033" stroke-width="7" opacity="0.5" />
+    <path d="M108 356v-35h30v35M176 356v-43h34v43M250 356v-48h38v48M330 356v-39h34v39M399 356v-34h26v34" stroke="url(#gold)" stroke-width="8" opacity="0.78" />
+  </g>
+
+  <text x="256" y="426" text-anchor="middle" fill="#f5dfb4" font-family="Josefin Sans, Inter, Arial, sans-serif" font-size="78" font-weight="700" letter-spacing="0">SPY</text>
 </svg>
