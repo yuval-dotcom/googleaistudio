@@ -22,14 +22,18 @@ DECLARE
   ];
 BEGIN
   FOREACH table_name IN ARRAY app_tables LOOP
-    EXECUTE format('ALTER TABLE IF EXISTS public.%s ENABLE ROW LEVEL SECURITY', table_name);
-    EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%s FROM PUBLIC', table_name);
+    IF to_regclass(format('public.%s', table_name)) IS NOT NULL THEN
+      EXECUTE format('ALTER TABLE public.%s ENABLE ROW LEVEL SECURITY', table_name);
+      EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%s FROM PUBLIC', table_name);
+    END IF;
   END LOOP;
 
   FOREACH target_role IN ARRAY ARRAY['anon', 'authenticated'] LOOP
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = target_role) THEN
       FOREACH table_name IN ARRAY app_tables LOOP
-        EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%s FROM %I', table_name, target_role);
+        IF to_regclass(format('public.%s', table_name)) IS NOT NULL THEN
+          EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE public.%s FROM %I', table_name, target_role);
+        END IF;
       END LOOP;
 
       EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM %I', target_role);
