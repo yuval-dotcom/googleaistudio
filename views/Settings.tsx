@@ -62,6 +62,12 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   }, [service]);
 
   useEffect(() => {
+    return currencyService.subscribe((nextRates) => {
+      setRates(nextRates);
+    });
+  }, []);
+
+  useEffect(() => {
     void loadAdminUsers();
   }, [loadAdminUsers]);
 

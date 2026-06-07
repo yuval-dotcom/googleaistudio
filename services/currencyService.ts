@@ -10,6 +10,27 @@ const DEFAULT_RATES: Record<CurrencyCode, number> = {
 
 // Internal storage for rates
 let currentRates: Record<CurrencyCode, number> = { ...DEFAULT_RATES };
+type RatesListener = (rates: Record<CurrencyCode, number>) => void;
+const listeners = new Set<RatesListener>();
+
+function persistRates() {
+  try {
+    localStorage.setItem('exchange_rates', JSON.stringify(currentRates));
+  } catch (e) {
+    console.error("Failed to save rates", e);
+  }
+}
+
+function notifyRatesChanged() {
+  const snapshot = { ...currentRates };
+  listeners.forEach((listener) => listener(snapshot));
+}
+
+function applyRates(nextRates: Partial<Record<CurrencyCode, number>>, persist = true) {
+  currentRates = { ...currentRates, ...nextRates };
+  if (persist) persistRates();
+  notifyRatesChanged();
+}
 
 // Load from localStorage if available
 try {
@@ -32,18 +53,18 @@ export const currencyService = {
     return { ...currentRates };
   },
 
+  subscribe: (listener: RatesListener): (() => void) => {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+
   setRate: (currency: CurrencyCode, rate: number) => {
     if (rate <= 0) return;
-    currentRates[currency] = rate;
-    try {
-      localStorage.setItem('exchange_rates', JSON.stringify(currentRates));
-    } catch (e) {
-      console.error("Failed to save rates", e);
-    }
+    applyRates({ [currency]: rate });
   },
 
   resetRates: () => {
-    currentRates = { ...DEFAULT_RATES };
+    applyRates(DEFAULT_RATES, false);
     localStorage.removeItem('exchange_rates');
   },
 
@@ -55,23 +76,25 @@ export const currencyService = {
     let source = '';
 
     // Strategy 1: CurrencyFreaks (with provided key)
-    try {
-      console.log("Attempting CurrencyFreaks...");
-      const url = `https://api.currencyfreaks.com/v2.0/rates/latest?apikey=${cleanKey}&symbols=ILS,EUR,USD`;
-      const res = await fetch(url);
-      
-      if (res.ok) {
-        const data = await res.json();
-        if (data.rates) {
-            rateILS = parseFloat(data.rates['ILS']);
-            rateEUR = parseFloat(data.rates['EUR']);
-            source = 'CurrencyFreaks';
+    if (cleanKey) {
+      try {
+        console.log("Attempting CurrencyFreaks...");
+        const url = `https://api.currencyfreaks.com/v2.0/rates/latest?apikey=${cleanKey}&symbols=ILS,EUR,USD`;
+        const res = await fetch(url);
+
+        if (res.ok) {
+          const data = await res.json();
+          if (data.rates) {
+              rateILS = parseFloat(data.rates['ILS']);
+              rateEUR = parseFloat(data.rates['EUR']);
+              source = 'CurrencyFreaks';
+          }
+        } else {
+          console.warn(`CurrencyFreaks returned ${res.status}`);
         }
-      } else {
-        console.warn(`CurrencyFreaks returned ${res.status}`);
+      } catch (e) {
+        console.warn("CurrencyFreaks failed:", e);
       }
-    } catch (e) {
-      console.warn("CurrencyFreaks failed:", e);
     }
 
     // Strategy 2: Frankfurter (Fallback - No Key Needed)
@@ -107,8 +130,10 @@ export const currencyService = {
     const newUsdToNis = rateILS;
     const newEurToNis = rateILS / rateEUR;
 
-    currencyService.setRate('USD', parseFloat(newUsdToNis.toFixed(4)));
-    currencyService.setRate('EUR', parseFloat(newEurToNis.toFixed(4)));
+    applyRates({
+      USD: parseFloat(newUsdToNis.toFixed(4)),
+      EUR: parseFloat(newEurToNis.toFixed(4)),
+    });
     
     console.log(`Rates updated via ${source}: USD=${newUsdToNis.toFixed(2)}, EUR=${newEurToNis.toFixed(2)}`);
   },

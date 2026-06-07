@@ -28,6 +28,26 @@ describe('currencyService', () => {
       expect(currencyService.getRates().USD).toBe(4);
     });
 
+    it('notifies subscribers when rates change', () => {
+      const listener = vi.fn();
+      const unsubscribe = currencyService.subscribe(listener);
+
+      currencyService.setRate('USD', 4);
+
+      expect(listener).toHaveBeenCalledWith({ NIS: 1, USD: 4, EUR: 4.05 });
+      unsubscribe();
+    });
+
+    it('stops notifying after unsubscribe', () => {
+      const listener = vi.fn();
+      const unsubscribe = currencyService.subscribe(listener);
+      unsubscribe();
+
+      currencyService.setRate('USD', 4);
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
     it('ignores zero or negative rate', () => {
       currencyService.setRate('USD', 0);
       expect(currencyService.getRates().USD).toBe(3.75);
@@ -104,6 +124,28 @@ describe('currencyService', () => {
       const rates = currencyService.getRates();
       expect(rates.USD).toBe(3.7);
       expect(rates.EUR).toBeCloseTo(3.7 / 0.92, 2);
+      vi.unstubAllGlobals();
+    });
+
+    it('falls back to Frankfurter when no API key is configured', async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValue({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              rates: { ILS: 3.62, EUR: 0.86 },
+            }),
+        });
+
+      vi.stubGlobal('fetch', fetchMock);
+
+      await currencyService.fetchLiveRates('');
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(String(fetchMock.mock.calls[0][0])).toContain('frankfurter');
+      expect(currencyService.getRates().USD).toBe(3.62);
+      expect(currencyService.getRates().EUR).toBeCloseTo(3.62 / 0.86, 2);
       vi.unstubAllGlobals();
     });
   });

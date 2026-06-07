@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { NodeUser } from '../services/nodeAuthService';
 import { clearToken, getMe, setToken } from '../services/nodeAuthService';
+import { currencyService } from '../services/currencyService';
 import { dataService as mockDataService } from '../services/mockDataService';
 import { nodeApiDataService } from '../services/nodeApiDataService';
 import type { Company, CurrencyCode, Language, Property } from '../types';
@@ -10,6 +11,7 @@ import type { AppUser, DataServicePort, DatabaseErrorCode, AppViewModel } from '
 import { getPropertiesQueryKey, getTransactionsQueryKey, toAppUser } from '../models/appModel';
 
 const GLOBAL_CURRENCY_STORAGE_KEY = 'global_currency';
+const CURRENCY_API_KEY_STORAGE_KEY = 'currency_api_key';
 
 function getErrorCode(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined;
@@ -34,6 +36,19 @@ function persistCurrency(currency: CurrencyCode): void {
   }
 }
 
+function readCurrencyApiKey(): string {
+  try {
+    return localStorage.getItem(CURRENCY_API_KEY_STORAGE_KEY) || '';
+  } catch (error) {
+    console.error('Failed to load currency API key', error);
+    return '';
+  }
+}
+
+function shouldSkipLiveRateSync(): boolean {
+  return import.meta.env.MODE === 'test' || Boolean((import.meta.env as { VITEST?: string }).VITEST);
+}
+
 export function useAppViewModel(): AppViewModel {
   const [view, setView] = useState<ViewState>(ViewState.LOGIN);
   const [user, setUser] = useState<AppUser | null>(null);
@@ -44,6 +59,7 @@ export function useAppViewModel(): AppViewModel {
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
   const [dbError, setDbError] = useState<DatabaseErrorCode | null>(null);
+  const [, setExchangeRatesVersion] = useState(0);
 
   const queryClient = useQueryClient();
   const activeService = useMemo<DataServicePort>(
@@ -92,6 +108,29 @@ export function useAppViewModel(): AppViewModel {
   useEffect(() => {
     persistCurrency(globalCurrency);
   }, [globalCurrency]);
+
+  useEffect(() => {
+    return currencyService.subscribe(() => {
+      setExchangeRatesVersion((version) => version + 1);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (shouldSkipLiveRateSync()) return;
+
+    let cancelled = false;
+    const apiKey = readCurrencyApiKey();
+
+    currencyService
+      .fetchLiveRates(apiKey)
+      .catch((error) => {
+        if (!cancelled) console.warn('Failed to refresh live exchange rates', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
