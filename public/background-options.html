@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SPY Background Options</title>
+    <style>
+      :root {
+        --ink: #172033;
+        --navy: #1f2a44;
+        --paper: #f8f4eb;
+        --panel: #fffdf7;
+        --line: #ded6c8;
+        --bronze: #b99150;
+        --muted: #667085;
+        --sage: #68745d;
+        --clay: #9b5744;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html {
+        min-height: 100%;
+        background: #151a28;
+      }
+
+      body {
+        min-height: 100vh;
+        margin: 0;
+        background:
+          linear-gradient(115deg, rgba(21, 26, 40, 0.98), rgba(31, 42, 68, 0.96) 46%, rgba(79, 51, 37, 0.9)),
+          #151a28;
+        color: var(--ink);
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      main {
+        width: min(1180px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 32px 0 48px;
+      }
+
+      header {
+        margin-bottom: 22px;
+        color: #fff8ea;
+      }
+
+      .eyebrow {
+        margin: 0 0 6px;
+        color: #d8bd83;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 5vw, 58px);
+        letter-spacing: 0;
+        line-height: 1;
+      }
+
+      .lead {
+        max-width: 760px;
+        margin: 12px 0 0;
+        color: rgba(255, 248, 234, 0.72);
+        font-size: 15px;
+        line-height: 1.6;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .option {
+        overflow: hidden;
+        border: 1px solid rgba(255, 253, 247, 0.18);
+        border-radius: 10px;
+        background: rgba(255, 253, 247, 0.96);
+        box-shadow: 0 26px 80px rgba(8, 14, 28, 0.22);
+      }
+
+      .preview {
+        position: relative;
+        min-height: 360px;
+        padding: 22px;
+        overflow: hidden;
+        background: var(--paper);
+      }
+
+      .preview::before {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        content: "";
+        pointer-events: none;
+      }
+
+      .preview::after {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        content: "";
+        background: linear-gradient(180deg, rgba(255, 253, 247, 0.24), rgba(248, 244, 235, 0.52));
+        pointer-events: none;
+      }
+
+      .building-art {
+        position: absolute;
+        inset: 16px 12px 34px;
+        z-index: 1;
+        color: var(--navy);
+        opacity: 0.72;
+        pointer-events: none;
+      }
+
+      .building-art svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .app-mock {
+        position: relative;
+        z-index: 3;
+        width: min(300px, 70%);
+        margin: 34px auto 0;
+      }
+
+      .logo {
+        display: grid;
+        width: 54px;
+        height: 54px;
+        margin: 0 auto 16px;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--navy);
+        color: #f8e4ba;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 20px;
+        font-weight: 700;
+        box-shadow: 0 16px 32px rgba(23, 32, 51, 0.22);
+      }
+
+      .mock-title {
+        margin: 0 0 18px;
+        color: var(--ink);
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 30px;
+        font-weight: 700;
+        text-align: center;
+      }
+
+      .mock-card {
+        border: 1px solid rgba(31, 42, 68, 0.11);
+        border-radius: 8px;
+        background: rgba(255, 253, 247, 0.92);
+        padding: 14px;
+        box-shadow: 0 20px 52px rgba(23, 32, 51, 0.12);
+      }
+
+      .mock-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        margin-bottom: 12px;
+        border-radius: 8px;
+        background: #f0e7d8;
+        padding: 4px;
+      }
+
+      .mock-tab {
+        height: 28px;
+        border-radius: 6px;
+        background: rgba(255, 253, 247, 0.84);
+      }
+
+      .mock-field,
+      .mock-button {
+        height: 40px;
+        margin-top: 10px;
+        border-radius: 8px;
+      }
+
+      .mock-field {
+        border: 1px solid rgba(31, 42, 68, 0.13);
+        background: rgba(255, 254, 250, 0.9);
+      }
+
+      .mock-button {
+        background: var(--navy);
+      }
+
+      .meta {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 12px;
+        padding: 16px;
+        border-top: 1px solid #eadfce;
+      }
+
+      .letter {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border-radius: 8px;
+        background: var(--navy);
+        color: #fff8ea;
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .meta h2 {
+        margin: 1px 0 4px;
+        font-size: 16px;
+        letter-spacing: 0;
+      }
+
+      .meta p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .option-a .preview::before {
+        background:
+          repeating-linear-gradient(0deg, rgba(31, 42, 68, 0.08) 0 1px, transparent 1px 54px),
+          repeating-linear-gradient(90deg, rgba(31, 42, 68, 0.07) 0 1px, transparent 1px 54px),
+          linear-gradient(135deg, transparent 0 52%, rgba(185, 145, 80, 0.18) 52% 52.8%, transparent 52.8% 100%),
+          radial-gradient(circle at 82% 18%, rgba(185, 145, 80, 0.14), transparent 28%);
+      }
+
+      .option-b .preview::before {
+        background:
+          linear-gradient(28deg, transparent 0 42%, rgba(31, 42, 68, 0.18) 42% 42.8%, transparent 42.8% 100%),
+          linear-gradient(112deg, transparent 0 58%, rgba(185, 145, 80, 0.22) 58% 59%, transparent 59% 100%),
+          linear-gradient(0deg, transparent 0 22%, rgba(31, 42, 68, 0.13) 22% 22.65%, transparent 22.65% 100%),
+          linear-gradient(90deg, transparent 0 68%, rgba(31, 42, 68, 0.16) 68% 68.65%, transparent 68.65% 100%);
+      }
+
+      .option-c .preview::before {
+        background:
+          linear-gradient(90deg, transparent 0 14%, rgba(31, 42, 68, 0.16) 14% 14.7%, transparent 14.7% 28%, rgba(31, 42, 68, 0.13) 28% 28.7%, transparent 28.7% 42%, rgba(185, 145, 80, 0.16) 42% 42.8%, transparent 42.8% 100%),
+          linear-gradient(0deg, transparent 0 20%, rgba(185, 145, 80, 0.19) 20% 21%, transparent 21% 39%, rgba(31, 42, 68, 0.14) 39% 39.8%, transparent 39.8% 58%, rgba(31, 42, 68, 0.12) 58% 58.7%, transparent 58.7% 100%),
+          repeating-linear-gradient(90deg, rgba(185, 145, 80, 0.11) 0 1px, transparent 1px 86px);
+      }
+
+      .option-d .preview::before {
+        background:
+          repeating-linear-gradient(0deg, rgba(31, 42, 68, 0.11) 0 1px, transparent 1px 42px),
+          repeating-linear-gradient(90deg, rgba(31, 42, 68, 0.1) 0 1px, transparent 1px 42px),
+          linear-gradient(135deg, transparent 0 58%, rgba(185, 145, 80, 0.2) 58% 59%, transparent 59% 100%),
+          radial-gradient(circle at 78% 18%, rgba(31, 42, 68, 0.11), transparent 24%);
+      }
+
+      .option-e .preview::before {
+        background:
+          radial-gradient(circle at 22% 24%, rgba(104, 116, 93, 0.34) 0 5px, transparent 6px),
+          radial-gradient(circle at 74% 38%, rgba(185, 145, 80, 0.38) 0 5px, transparent 6px),
+          radial-gradient(circle at 58% 72%, rgba(31, 42, 68, 0.34) 0 5px, transparent 6px),
+          radial-gradient(circle at 88% 74%, rgba(155, 87, 68, 0.26) 0 4px, transparent 5px),
+          linear-gradient(28deg, transparent 0 48%, rgba(104, 116, 93, 0.18) 48% 49%, transparent 49% 100%),
+          linear-gradient(116deg, transparent 0 63%, rgba(31, 42, 68, 0.16) 63% 64%, transparent 64% 100%),
+          linear-gradient(152deg, transparent 0 44%, rgba(185, 145, 80, 0.17) 44% 44.9%, transparent 44.9% 100%);
+      }
+
+      .option-f .preview::before {
+        background:
+          url('/brand/architectural-linework.svg') right -220px top -160px / 880px auto no-repeat,
+          linear-gradient(90deg, transparent 0 12%, rgba(185, 145, 80, 0.16) 12% 12.7%, transparent 12.7% 28%, rgba(31, 42, 68, 0.13) 28% 28.7%, transparent 28.7% 100%),
+          linear-gradient(0deg, transparent 0 34%, rgba(31, 42, 68, 0.13) 34% 34.8%, transparent 34.8% 66%, rgba(185, 145, 80, 0.17) 66% 66.8%, transparent 66.8% 100%),
+          radial-gradient(circle at 72% 20%, rgba(155, 87, 68, 0.1), transparent 30%);
+      }
+
+      @media (max-width: 840px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+
+        main {
+          width: min(100% - 22px, 560px);
+          padding-top: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">SPY Visual Direction</p>
+        <h1>B + F Variations</h1>
+        <p class="lead">More options based on the mix you liked: urban rows plus a broader portfolio skyline. Pick the letter that feels closest.</p>
+      </header>
+
+      <section class="grid" aria-label="Background options">
+        <article class="option option-a">
+          <div class="preview">
+            <div class="building-art" aria-hidden="true">
+              <svg viewBox="0 0 560 310">
+                <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M74 288V178h82v110M156 288V122h96v166M252 288V82h116v206M368 288V150h102v138M58 288h450" stroke="#172033" stroke-width="4" opacity="0.68" />
+                  <path d="M74 178l40-34 42 34M156 122l48-42 48 42M252 82l58-40 58 40M368 150l50-38 52 38" stroke="#b99150" stroke-width="3" opacity="0.72" />
+                  <path d="M102 204h28M102 236h28M182 154h44M182 190h44M182 226h44M280 116h58M280 154h58M280 192h58M280 230h58M396 178h46M396 214h46M396 250h46" stroke="#172033" stroke-width="2.5" opacity="0.42" />
+                  <path d="M96 288v-34h40v34M188 288v-42h46v42M294 288v-48h56v48M404 288v-38h50v38" stroke="#b99150" stroke-width="3" opacity="0.54" />
+                </g>
+              </svg>
+            </div>
+            <div class="app-mock">
+              <div class="logo">S</div>
+              <h2 class="mock-title">SPY</h2>
+              <div class="mock-card">
+                <div class="mock-tabs"><div class="mock-tab"></div><div></div></div>
+                <div class="mock-field"></div>
+                <div class="mock-field"></div>
+                <div class="mock-button"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="letter">A</div>
+            <div>
+              <h2>Balanced Portfolio</h2>
+              <p>Several asset types in one refined skyline: residential, commercial, and family-office tone.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="option option-b">
+          <div class="preview">
+            <div class="building-art" aria-hidden="true">
+              <svg viewBox="0 0 560 310">
+                <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M66 286V154h84v132M150 286V106h108v180M258 286V138h98v148M356 286V92h116v194M48 286h458" stroke="#172033" stroke-width="4" opacity="0.68" />
+                  <path d="M66 154h84l52-48M258 138h98M356 92h116M356 92l58-36 58 36" stroke="#b99150" stroke-width="3" opacity="0.74" />
+                  <path d="M92 184h32M92 220h32M176 138h52M176 174h52M176 210h52M176 246h52M286 168h42M286 206h42M286 244h42M386 124h56M386 162h56M386 200h56M386 238h56" stroke="#172033" stroke-width="2.5" opacity="0.44" />
+                  <path d="M86 286v-40h44v40M188 286v-46h50v46M286 286v-38h46v38M394 286v-52h54v52" stroke="#b99150" stroke-width="3" opacity="0.55" />
+                </g>
+              </svg>
+            </div>
+            <div class="app-mock">
+              <div class="logo">S</div>
+              <h2 class="mock-title">SPY</h2>
+              <div class="mock-card">
+                <div class="mock-tabs"><div class="mock-tab"></div><div></div></div>
+                <div class="mock-field"></div>
+                <div class="mock-field"></div>
+                <div class="mock-button"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="letter">B</div>
+            <div>
+              <h2>Mixed-Use Street</h2>
+              <p>Closest to B, but wider and richer: shops below, apartments and offices above.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="option option-c">
+          <div class="preview">
+            <div class="building-art" aria-hidden="true">
+              <svg viewBox="0 0 560 310">
+                <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M88 286V166h78v120M166 286V118h106v168M272 286V154h84v132M356 286V118h98v168M64 286h426" stroke="#172033" stroke-width="4" opacity="0.68" />
+                  <path d="M88 166h78M166 118h106M356 118h98M166 118l54-44 52 44M356 118l48-34 50 34" stroke="#b99150" stroke-width="3" opacity="0.72" />
+                  <path d="M110 194h34M110 232h34M194 150h48M194 188h48M194 226h48M296 182h36M296 220h36M384 150h42M384 188h42M384 226h42" stroke="#172033" stroke-width="2.5" opacity="0.42" />
+                  <path d="M98 286v-44h52v44M188 286v-42h60v42M288 286v-38h50v38M380 286v-44h56v44" stroke="#b99150" stroke-width="3" opacity="0.56" />
+                  <path d="M92 242h354M92 234h354" stroke="#172033" stroke-width="2" opacity="0.3" />
+                </g>
+              </svg>
+            </div>
+            <div class="app-mock">
+              <div class="logo">S</div>
+              <h2 class="mock-title">SPY</h2>
+              <div class="mock-card">
+                <div class="mock-tabs"><div class="mock-tab"></div><div></div></div>
+                <div class="mock-field"></div>
+                <div class="mock-field"></div>
+                <div class="mock-button"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="letter">C</div>
+            <div>
+              <h2>Retail + Skyline</h2>
+              <p>More commercial: storefront rhythm in front, broader skyline behind.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="option option-d">
+          <div class="preview">
+            <div class="building-art" aria-hidden="true">
+              <svg viewBox="0 0 560 310">
+                <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M80 288V154h84v134M164 288V92h104v196M268 288V128h96v160M364 288V78h118v210M62 288h438" stroke="#172033" stroke-width="4" opacity="0.68" />
+                  <path d="M164 92l52-38 52 38M364 78l60-42 58 42M80 154h84M268 128h96" stroke="#b99150" stroke-width="3" opacity="0.72" />
+                  <path d="M104 188h36M104 224h36M190 126h52M190 164h52M190 202h52M190 240h52M294 158h42M294 196h42M294 234h42M392 110h62M392 150h62M392 190h62M392 230h62" stroke="#172033" stroke-width="2.5" opacity="0.42" />
+                  <path d="M102 288v-42h40v42M192 288v-44h52v44M294 288v-40h46v40M400 288v-50h58v50" stroke="#b99150" stroke-width="3" opacity="0.55" />
+                  <path d="M74 246h398" stroke="#172033" stroke-width="2.3" opacity="0.32" />
+                </g>
+              </svg>
+            </div>
+            <div class="app-mock">
+              <div class="logo">S</div>
+              <h2 class="mock-title">SPY</h2>
+              <div class="mock-card">
+                <div class="mock-tabs"><div class="mock-tab"></div><div></div></div>
+                <div class="mock-field"></div>
+                <div class="mock-field"></div>
+                <div class="mock-button"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="letter">D</div>
+            <div>
+              <h2>Residential Portfolio</h2>
+              <p>Apartment buildings and townhouses together, softer and more family-real-estate focused.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="option option-e">
+          <div class="preview">
+            <div class="building-art" aria-hidden="true">
+              <svg viewBox="0 0 560 310">
+                <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M72 288V170h82v118M154 288V116h96v172M250 288V156h82v132M332 288V104h122v184M56 288h432" stroke="#172033" stroke-width="4" opacity="0.68" />
+                  <path d="M72 170l40-34 42 34M154 116l48-40 48 40M332 104l62-44 60 44" stroke="#b99150" stroke-width="3" opacity="0.72" />
+                  <path d="M96 198h34M96 232h34M180 148h44M180 184h44M180 220h44M276 184h34M276 220h34M362 138h62M362 176h62M362 214h62M362 252h62" stroke="#172033" stroke-width="2.5" opacity="0.42" />
+                  <path d="M88 288v-34h46v34M178 288v-40h50v40M274 288v-36h40v36M370 288v-46h58v46" stroke="#b99150" stroke-width="3" opacity="0.55" />
+                  <path d="M354 160h82M354 198h82M354 236h82" stroke="#b99150" stroke-width="2.6" opacity="0.45" />
+                </g>
+              </svg>
+            </div>
+            <div class="app-mock">
+              <div class="logo">S</div>
+              <h2 class="mock-title">SPY</h2>
+              <div class="mock-card">
+                <div class="mock-tabs"><div class="mock-tab"></div><div></div></div>
+                <div class="mock-field"></div>
+                <div class="mock-field"></div>
+                <div class="mock-button"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="letter">E</div>
+            <div>
+              <h2>European Blocks</h2>
+              <p>Pitched roofs and block rhythm, a warmer option for Germany/Israel mixed portfolios.</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="option option-f">
+          <div class="preview">
+            <div class="building-art" aria-hidden="true">
+              <svg viewBox="0 0 560 310">
+                <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M64 288V182h74v106M138 288V126h88v162M226 288V86h116v202M342 288V138h82v150M424 288V180h72v108M48 288h466" stroke="#172033" stroke-width="4" opacity="0.68" />
+                  <path d="M64 182h74M138 126h88M226 86h116M342 138h82M424 180h72M226 86l58-40 58 40" stroke="#b99150" stroke-width="3" opacity="0.72" />
+                  <path d="M88 210h28M88 242h28M162 158h40M162 194h40M162 230h40M254 120h60M254 158h60M254 196h60M254 234h60M366 168h34M366 204h34M366 240h34M446 206h28M446 240h28" stroke="#172033" stroke-width="2.5" opacity="0.42" />
+                  <path d="M86 288v-32h34v32M164 288v-38h42v38M260 288v-48h50v48M362 288v-34h42v34M444 288v-30h34v30" stroke="#b99150" stroke-width="3" opacity="0.55" />
+                </g>
+              </svg>
+            </div>
+            <div class="app-mock">
+              <div class="logo">S</div>
+              <h2 class="mock-title">SPY</h2>
+              <div class="mock-card">
+                <div class="mock-tabs"><div class="mock-tab"></div><div></div></div>
+                <div class="mock-field"></div>
+                <div class="mock-field"></div>
+                <div class="mock-button"></div>
+              </div>
+            </div>
+          </div>
+          <div class="meta">
+            <div class="letter">F</div>
+            <div>
+              <h2>Family Office Skyline</h2>
+              <p>Closest to F, but cleaner and more premium: a broad, elegant skyline behind the app.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+  </body>
+</html>
