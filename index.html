@@ -86,16 +86,23 @@
     <style>
       :root {
         color-scheme: light;
+        --app-height: 100dvh;
         --estate-shell: rgba(255, 253, 247, 0.78);
         --estate-border: rgba(31, 42, 68, 0.12);
         --estate-shadow: 0 28px 90px rgba(16, 23, 38, 0.24);
       }
+      html,
+      body,
+      #root {
+        height: var(--app-height);
+        min-height: var(--app-height);
+        overflow: hidden;
+      }
       html {
-        min-height: 100%;
         background: #151a28;
       }
       body {
-        min-height: 100dvh;
+        min-height: var(--app-height);
         background:
           url('/brand/family-office-skyline.svg') center top / min(1320px, 130vw) auto no-repeat,
           linear-gradient(115deg, rgba(21, 26, 40, 0.98) 0%, rgba(31, 42, 68, 0.96) 42%, rgba(79, 51, 37, 0.92) 100%),
@@ -164,6 +171,24 @@
         }
       }
     </style>
+    <script>
+      (() => {
+        const setAppHeight = () => {
+          const viewportHeight = window.visualViewport?.height || window.innerHeight;
+          document.documentElement.style.setProperty('--app-height', `${viewportHeight}px`);
+        };
+
+        setAppHeight();
+        window.addEventListener('resize', setAppHeight);
+        window.addEventListener('pageshow', setAppHeight);
+        window.addEventListener('orientationchange', () => {
+          window.setTimeout(setAppHeight, 250);
+          window.setTimeout(setAppHeight, 700);
+        });
+        window.visualViewport?.addEventListener('resize', setAppHeight);
+        window.visualViewport?.addEventListener('scroll', setAppHeight);
+      })();
+    </script>
   <script type="importmap">
 {
   "imports": {

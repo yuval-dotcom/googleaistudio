@@ -65,7 +65,7 @@ export const Login: React.FC<LoginProps> = ({ onDemoLogin, onNodeLogin }) => {
   };
 
   return (
-    <div className="h-[100dvh] estate-surface flex flex-col items-center justify-center p-6 text-estate-ink relative overflow-hidden">
+    <div className="min-h-[var(--app-height)] estate-surface flex flex-col items-center justify-center p-6 text-estate-ink relative overflow-hidden">
       <div className="z-10 text-center space-y-6 max-w-sm w-full animate-fade-in">
         <div className="flex justify-center mb-4">
            <div className="w-20 h-20 bg-estate-navy rounded-lg shadow-xl shadow-estate-navy/20 flex items-center justify-center text-[#fbf3df]">

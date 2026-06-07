@@ -27,7 +27,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ view, setView, lang }) => 
     }`;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 px-3 pb-[calc(10px+env(safe-area-inset-bottom))] z-50 pointer-events-none">
+    <div className="absolute bottom-0 left-0 right-0 px-3 pb-[calc(10px+env(safe-area-inset-bottom))] z-50 pointer-events-none">
       <div className="glass pointer-events-auto flex justify-between items-center h-[76px] max-w-2xl mx-auto relative rounded-lg border border-[#ded6c8] shadow-2xl shadow-estate-navy/20 px-2">
         <button className={navItemClass(ViewState.HOME)} onClick={() => setView(ViewState.HOME)} aria-label={t('dashboard', lang)}>
           <Home size={24} strokeWidth={view === ViewState.HOME ? 2.5 : 2} />

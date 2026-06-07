@@ -21,13 +21,17 @@ const Settings = lazy(() => import('./Settings').then((module) => ({ default: mo
 const DealsAnalysis = lazy(() => import('./DealsAnalysis').then((module) => ({ default: module.DealsAnalysis })));
 
 export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
+  const mainBottomPadding = viewModel.showBottomNav
+    ? 'pb-[calc(104px+env(safe-area-inset-bottom))]'
+    : 'pb-[env(safe-area-inset-bottom)]';
+
   return (
     <div
       dir={getDir(viewModel.lang)}
-      className="min-h-[100dvh] w-full bg-transparent text-estate-ink font-sans flex justify-center md:p-4"
+      className="min-h-[var(--app-height)] w-full bg-transparent text-estate-ink font-sans flex justify-center md:p-4"
     >
-      <div className="app-chrome h-[100dvh] w-full max-w-7xl overflow-hidden relative flex flex-col md:h-[calc(100dvh-2rem)] md:rounded-lg">
-        <main className="flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+      <div className="app-chrome h-[var(--app-height)] w-full max-w-7xl overflow-hidden relative flex flex-col md:h-[calc(var(--app-height)-2rem)] md:rounded-lg">
+        <main className={`flex-1 overflow-y-auto no-scrollbar scroll-smooth pt-[env(safe-area-inset-top)] ${mainBottomPadding}`}>
           {viewModel.loading ? (
             <AppLoading />
           ) : (

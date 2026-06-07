@@ -76,7 +76,7 @@ export const QuickAdd: React.FC<QuickAddProps> = ({ properties, service, lang = 
   };
 
   return (
-    <div className="fixed inset-0 estate-surface z-[60] flex flex-col animate-slide-up h-[100dvh]">
+    <div className="fixed inset-0 estate-surface z-[60] flex flex-col animate-slide-up h-[var(--app-height)] max-h-[var(--app-height)]">
       <div className="flex-none flex items-center justify-between p-4 glass border-b border-gray-100">
         <button onClick={onCancel} className="p-2 text-estate-navy hover:bg-[#eef0ed] rounded-full">
           <ArrowLeft size={24} />
