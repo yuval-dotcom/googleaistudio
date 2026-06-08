@@ -60,6 +60,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     .then((payload) => {
       req.userId = payload.userId;
       req.userEmail = payload.email;
+      req.userRole = payload.role;
       next();
     })
     .catch(() => {

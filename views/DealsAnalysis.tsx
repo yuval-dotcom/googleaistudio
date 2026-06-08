@@ -1,13 +1,47 @@
-import React, { useEffect, useState } from 'react';
-import { CurrencyCode, Language, DealWithMetrics } from '../types';
+import React, { useEffect, useMemo, useState } from 'react';
+import { CurrencyCode, Language, DealReport, DealWithMetrics } from '../types';
 import { currencyService } from '../services/currencyService';
-import { ArrowLeft, LineChart, Loader2 } from 'lucide-react';
+import {
+  ArrowLeft,
+  AlertTriangle,
+  BarChart3,
+  ExternalLink,
+  FileText,
+  LineChart,
+  Loader2,
+  Search,
+  ShieldCheck,
+} from 'lucide-react';
 
 interface DealsAnalysisProps {
   lang: Language;
   globalCurrency: CurrencyCode;
   onBack: () => void;
   service: any;
+}
+
+type PrivacyMode = 'anonymous' | 'full_address';
+
+function optionalNumber(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function formatPct(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return 'n/a';
+  return `${value.toFixed(1)}%`;
+}
+
+function formatRatio(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return 'n/a';
+  return `${value.toFixed(2)}x`;
+}
+
+function decisionClass(decision?: string): string {
+  if (decision === 'BUY') return 'text-emerald-700 bg-emerald-50 border-emerald-200';
+  if (decision === 'AVOID') return 'text-red-700 bg-red-50 border-red-200';
+  return 'text-amber-700 bg-amber-50 border-amber-200';
 }
 
 export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
@@ -17,19 +51,46 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
   service,
 }) => {
   const [deals, setDeals] = useState<DealWithMetrics[]>([]);
+  const [reports, setReports] = useState<Record<string, DealReport>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [reportingDealId, setReportingDealId] = useState<string | null>(null);
+  const [reportDraft, setReportDraft] = useState<{
+    deal: DealWithMetrics;
+    privacyMode: PrivacyMode;
+    includeMarketResearch: boolean;
+  } | null>(null);
 
   const [name, setName] = useState('');
   const [assetType, setAssetType] = useState('Commercial');
+  const [country, setCountry] = useState('IL');
+  const [currency, setCurrency] = useState<CurrencyCode>('NIS');
+  const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
   const [purchasePrice, setPurchasePrice] = useState('');
   const [equityAmount, setEquityAmount] = useState('');
   const [loanAmount, setLoanAmount] = useState('');
+  const [interestRate, setInterestRate] = useState('');
+  const [holdYears, setHoldYears] = useState('5');
+  const [amortizationYears, setAmortizationYears] = useState('');
+  const [annualDebtService, setAnnualDebtService] = useState('');
   const [expectedRent, setExpectedRent] = useState('');
   const [operatingExpenses, setOperatingExpenses] = useState('');
   const [expectedOccupancy, setExpectedOccupancy] = useState('0.95');
-  const [location, setLocation] = useState('');
+  const [acquisitionCosts, setAcquisitionCosts] = useState('');
+  const [saleCosts, setSaleCosts] = useState('');
+  const [capexReserve, setCapexReserve] = useState('');
+  const [rentGrowthRate, setRentGrowthRate] = useState('');
+  const [expenseGrowthRate, setExpenseGrowthRate] = useState('');
+  const [exitCapRate, setExitCapRate] = useState('');
+  const [terminalValue, setTerminalValue] = useState('');
+  const [incomeTaxRate, setIncomeTaxRate] = useState('');
+  const [purchaseExchangeRate, setPurchaseExchangeRate] = useState('');
+  const [currentExchangeRate, setCurrentExchangeRate] = useState('');
+
+  const title = lang === 'he' ? 'בדיקת נכס חדש' : 'Deal Analysis';
+  const subtitle = lang === 'he' ? 'דוח השקעה, תרחישים ומחקר שוק' : 'Investment report, scenarios and market research';
 
   useEffect(() => {
     let cancelled = false;
@@ -56,39 +117,106 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
     };
   }, [service]);
 
+  useEffect(() => {
+    if (currency === 'NIS') {
+      setPurchaseExchangeRate('1');
+      setCurrentExchangeRate('1');
+      return;
+    }
+    const rate = currencyService.getRates()[currency];
+    if (rate) setCurrentExchangeRate(String(rate));
+  }, [currency]);
+
+  const resetForm = () => {
+    setName('');
+    setCity('');
+    setAddress('');
+    setPurchasePrice('');
+    setEquityAmount('');
+    setLoanAmount('');
+    setInterestRate('');
+    setHoldYears('5');
+    setAmortizationYears('');
+    setAnnualDebtService('');
+    setExpectedRent('');
+    setOperatingExpenses('');
+    setExpectedOccupancy('0.95');
+    setAcquisitionCosts('');
+    setSaleCosts('');
+    setCapexReserve('');
+    setRentGrowthRate('');
+    setExpenseGrowthRate('');
+    setExitCapRate('');
+    setTerminalValue('');
+    setIncomeTaxRate('');
+  };
+
   const handleCreate = async () => {
     if (!name.trim() || !purchasePrice || !equityAmount) return;
     if (typeof service.createDeal !== 'function') return;
     setCreating(true);
     setError(null);
     try {
+      const location = [city, country].filter(Boolean).join(', ');
       const payload = {
         name: name.trim(),
         assetType,
+        country,
+        city: city || undefined,
+        address: address || undefined,
+        currency,
         purchasePrice: Number(purchasePrice),
         equityAmount: Number(equityAmount),
-        loanAmount: loanAmount ? Number(loanAmount) : undefined,
-        expectedRent: expectedRent ? Number(expectedRent) : undefined,
-        operatingExpenses: operatingExpenses ? Number(operatingExpenses) : undefined,
-        expectedOccupancy: expectedOccupancy ? Number(expectedOccupancy) : undefined,
+        loanAmount: optionalNumber(loanAmount),
+        interestRate: optionalNumber(interestRate),
+        holdYears: optionalNumber(holdYears),
+        amortizationYears: optionalNumber(amortizationYears),
+        annualDebtService: optionalNumber(annualDebtService),
+        expectedRent: optionalNumber(expectedRent),
+        operatingExpenses: optionalNumber(operatingExpenses),
+        expectedOccupancy: optionalNumber(expectedOccupancy),
+        acquisitionCosts: optionalNumber(acquisitionCosts),
+        saleCosts: optionalNumber(saleCosts),
+        capexReserve: optionalNumber(capexReserve),
+        rentGrowthRate: optionalNumber(rentGrowthRate),
+        expenseGrowthRate: optionalNumber(expenseGrowthRate),
+        exitCapRate: optionalNumber(exitCapRate),
+        terminalValue: optionalNumber(terminalValue),
+        incomeTaxRate: optionalNumber(incomeTaxRate),
+        purchaseExchangeRate: optionalNumber(purchaseExchangeRate),
+        currentExchangeRate: optionalNumber(currentExchangeRate),
         location: location || undefined,
       };
       const result: DealWithMetrics = await service.createDeal(payload);
       setDeals((prev) => [result, ...prev]);
-      setName('');
-      setPurchasePrice('');
-      setEquityAmount('');
-      setLoanAmount('');
-      setExpectedRent('');
-      setOperatingExpenses('');
-      setExpectedOccupancy('0.95');
-      setLocation('');
+      resetForm();
     } catch (e: any) {
       setError(e.message || 'Failed to analyze deal');
     } finally {
       setCreating(false);
     }
   };
+
+  const handleCreateReport = async () => {
+    if (!reportDraft || typeof service.createDealReport !== 'function') return;
+    setReportingDealId(reportDraft.deal.deal.id);
+    setError(null);
+    try {
+      const report: DealReport = await service.createDealReport(reportDraft.deal.deal.id, {
+        privacyMode: reportDraft.privacyMode,
+        includeMarketResearch: reportDraft.includeMarketResearch,
+      });
+      setReports((prev) => ({ ...prev, [report.dealId]: report }));
+      setReportDraft(null);
+    } catch (e: any) {
+      setError(e.message || 'Failed to create deal report');
+    } finally {
+      setReportingDealId(null);
+    }
+  };
+
+  const formDisabled = creating || !name.trim() || !purchasePrice || !equityAmount;
+  const recentDeals = useMemo(() => deals, [deals]);
 
   return (
     <div className="h-full flex flex-col estate-surface pb-32">
@@ -101,12 +229,8 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
             <ArrowLeft size={20} />
           </button>
           <div>
-            <h1 className="font-bold text-lg leading-none truncate max-w-[200px]">
-              Deal Analysis
-            </h1>
-            <span className="text-xs text-gray-500">
-              Evaluate new commercial real estate deals
-            </span>
+            <h1 className="font-bold text-lg leading-none truncate max-w-[240px]">{title}</h1>
+            <span className="text-xs text-gray-500">{subtitle}</span>
           </div>
         </div>
         <LineChart size={22} className="text-estate-navy" />
@@ -114,113 +238,63 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
 
       <div className="p-4 flex-1 overflow-y-auto no-scrollbar space-y-4">
         <div className="estate-panel p-4 rounded-lg space-y-3">
-          <h2 className="text-sm font-bold text-gray-800 mb-1">New Deal</h2>
-          <input
-            className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-            placeholder="Asset name (e.g. Shopping Center A)"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-          />
-          <input
-            className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-            placeholder="Location (city / country)"
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-          />
-          <select
-            className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-            value={assetType}
-            onChange={(e) => setAssetType(e.target.value)}
-          >
-            <option value="Commercial">Commercial</option>
-            <option value="Residential">Residential</option>
-            <option value="Land">Land</option>
-            <option value="Foreign">Foreign</option>
-            <option value="PensionFund">Pension / Fund</option>
-          </select>
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-gray-800">New Deal</h2>
+            <span className="text-[10px] font-black uppercase tracking-widest text-estate-muted">Full model</span>
+          </div>
+
+          <input className="w-full p-2.5 rounded-lg border border-gray-200 text-sm" placeholder="Asset name" value={name} onChange={(e) => setName(e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] text-gray-400 font-bold mb-1">
-                Purchase Price
-              </label>
-              <input
-                type="number"
-                className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-                value={purchasePrice}
-                onChange={(e) => setPurchasePrice(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] text-gray-400 font-bold mb-1">
-                Equity (Your cash in)
-              </label>
-              <input
-                type="number"
-                className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-                value={equityAmount}
-                onChange={(e) => setEquityAmount(e.target.value)}
-              />
-            </div>
+            <select className="w-full p-2.5 rounded-lg border border-gray-200 text-sm" value={country} onChange={(e) => setCountry(e.target.value)}>
+              <option value="IL">Israel</option>
+              <option value="US">United States</option>
+              <option value="DE">Germany</option>
+            </select>
+            <select className="w-full p-2.5 rounded-lg border border-gray-200 text-sm" value={currency} onChange={(e) => setCurrency(e.target.value as CurrencyCode)}>
+              <option value="NIS">NIS</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+            </select>
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] text-gray-400 font-bold mb-1">
-                Loan Amount (optional)
-              </label>
-              <input
-                type="number"
-                className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-                value={loanAmount}
-                onChange={(e) => setLoanAmount(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] text-gray-400 font-bold mb-1">
-                Expected Annual Rent
-              </label>
-              <input
-                type="number"
-                className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-                value={expectedRent}
-                onChange={(e) => setExpectedRent(e.target.value)}
-              />
-            </div>
+            <input className="w-full p-2.5 rounded-lg border border-gray-200 text-sm" placeholder="City" value={city} onChange={(e) => setCity(e.target.value)} />
+            <select className="w-full p-2.5 rounded-lg border border-gray-200 text-sm" value={assetType} onChange={(e) => setAssetType(e.target.value)}>
+              <option value="Commercial">Commercial</option>
+              <option value="Residential">Residential</option>
+              <option value="Land">Land</option>
+              <option value="Foreign">Foreign</option>
+              <option value="PensionFund">Pension / Fund</option>
+            </select>
           </div>
+          <input className="w-full p-2.5 rounded-lg border border-gray-200 text-sm" placeholder="Address (used only with full-address approval)" value={address} onChange={(e) => setAddress(e.target.value)} />
+
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-[10px] text-gray-400 font-bold mb-1">
-                Operating Expenses / year
-              </label>
-              <input
-                type="number"
-                className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-                value={operatingExpenses}
-                onChange={(e) => setOperatingExpenses(e.target.value)}
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] text-gray-400 font-bold mb-1">
-                Occupancy (0-1)
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max="1"
-                className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
-                value={expectedOccupancy}
-                onChange={(e) => setExpectedOccupancy(e.target.value)}
-              />
-            </div>
+            <NumberField label={`Purchase (${currency})`} value={purchasePrice} onChange={setPurchasePrice} />
+            <NumberField label="Equity" value={equityAmount} onChange={setEquityAmount} />
+            <NumberField label="Loan" value={loanAmount} onChange={setLoanAmount} />
+            <NumberField label="Interest %" value={interestRate} onChange={setInterestRate} />
+            <NumberField label="Hold years" value={holdYears} onChange={setHoldYears} />
+            <NumberField label="Amortization years" value={amortizationYears} onChange={setAmortizationYears} />
+            <NumberField label="Annual debt service" value={annualDebtService} onChange={setAnnualDebtService} />
+            <NumberField label="Annual rent" value={expectedRent} onChange={setExpectedRent} />
+            <NumberField label="Operating expenses" value={operatingExpenses} onChange={setOperatingExpenses} />
+            <NumberField label="Occupancy 0-1" value={expectedOccupancy} onChange={setExpectedOccupancy} step="0.01" />
+            <NumberField label="Acquisition costs" value={acquisitionCosts} onChange={setAcquisitionCosts} />
+            <NumberField label="Sale costs" value={saleCosts} onChange={setSaleCosts} />
+            <NumberField label="Annual CAPEX reserve" value={capexReserve} onChange={setCapexReserve} />
+            <NumberField label="Rent growth %" value={rentGrowthRate} onChange={setRentGrowthRate} />
+            <NumberField label="Expense growth %" value={expenseGrowthRate} onChange={setExpenseGrowthRate} />
+            <NumberField label="Exit cap %" value={exitCapRate} onChange={setExitCapRate} />
+            <NumberField label="Terminal value" value={terminalValue} onChange={setTerminalValue} />
+            <NumberField label="Income tax %" value={incomeTaxRate} onChange={setIncomeTaxRate} />
+            <NumberField label="Purchase FX" value={purchaseExchangeRate} onChange={setPurchaseExchangeRate} step="0.0001" />
+            <NumberField label="Current FX" value={currentExchangeRate} onChange={setCurrentExchangeRate} step="0.0001" />
           </div>
-          {error && (
-            <p className="text-xs text-red-600 mt-1">
-              {error}
-            </p>
-          )}
+
+          {error && <p className="text-xs text-red-600 mt-1">{error}</p>}
           <button
             onClick={handleCreate}
-            disabled={creating || !name.trim() || !purchasePrice || !equityAmount}
+            disabled={formDisabled}
             className="w-full py-2.5 mt-1 rounded-lg bg-estate-navy text-[#fbf3df] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm shadow-estate-navy/20"
           >
             {creating ? <Loader2 size={16} className="animate-spin" /> : <LineChart size={16} />}
@@ -233,45 +307,234 @@ export const DealsAnalysis: React.FC<DealsAnalysisProps> = ({
             <h2 className="text-sm font-bold text-gray-800">Recent Analyses</h2>
             {loading && <Loader2 size={16} className="animate-spin text-gray-400" />}
           </div>
-          {deals.length === 0 && !loading ? (
-            <p className="text-xs text-gray-400">
-              No analyzed deals yet. Fill the form above to analyze a new opportunity.
-            </p>
+          {recentDeals.length === 0 && !loading ? (
+            <p className="text-xs text-gray-400">No analyzed deals yet.</p>
           ) : (
-            deals.map(({ deal, metrics }) => (
-              <div
-                key={deal.id}
-                className="estate-panel p-3 rounded-lg flex justify-between items-center"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-gray-900 truncate">
-                    {deal.name}
-                  </p>
-                  <p className="text-[10px] text-gray-400">
-                    {deal.assetType} • {deal.location || '—'}
-                  </p>
-                  <p className="text-[10px] text-gray-500 mt-1">
-                    Purchase: {currencyService.format(deal.purchasePrice, globalCurrency)} • Equity:{' '}
-                    {currencyService.format(deal.equityAmount, globalCurrency)}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] text-gray-400 uppercase font-black">Cap Rate</p>
-                  <p className="text-sm font-bold text-brand-700">
-                    {metrics.capRate.toFixed(1)}%
-                  </p>
-                  <p className="text-[10px] text-gray-400 uppercase font-black mt-1">
-                    Cash-on-Cash
-                  </p>
-                  <p className="text-xs font-bold text-gray-800">
-                    {metrics.cashOnCash.toFixed(1)}%
-                  </p>
-                </div>
-              </div>
+            recentDeals.map((item) => (
+              <DealCard
+                key={item.deal.id}
+                item={item}
+                report={reports[item.deal.id]}
+                globalCurrency={globalCurrency}
+                loadingReport={reportingDealId === item.deal.id}
+                onOpenReport={() =>
+                  setReportDraft({
+                    deal: item,
+                    privacyMode: 'anonymous',
+                    includeMarketResearch: true,
+                  })
+                }
+              />
             ))
           )}
         </div>
       </div>
+
+      {reportDraft && (
+        <div className="fixed inset-0 z-50 bg-black/35 p-4 flex items-end sm:items-center justify-center">
+          <div className="estate-panel rounded-lg p-4 w-full max-w-md space-y-4">
+            <div className="flex items-center gap-2">
+              <ShieldCheck size={20} className="text-estate-navy" />
+              <h3 className="font-black text-estate-ink">Create Deal Report</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                className={`rounded-lg border p-3 text-left text-xs font-bold ${reportDraft.privacyMode === 'anonymous' ? 'border-estate-navy bg-[#f6efe3]' : 'border-gray-200'}`}
+                onClick={() => setReportDraft({ ...reportDraft, privacyMode: 'anonymous' })}
+              >
+                Anonymous
+              </button>
+              <button
+                className={`rounded-lg border p-3 text-left text-xs font-bold ${reportDraft.privacyMode === 'full_address' ? 'border-estate-navy bg-[#f6efe3]' : 'border-gray-200'}`}
+                onClick={() => setReportDraft({ ...reportDraft, privacyMode: 'full_address' })}
+              >
+                Full address
+              </button>
+            </div>
+            <label className="flex items-center gap-2 text-sm font-bold text-estate-ink">
+              <input
+                type="checkbox"
+                checked={reportDraft.includeMarketResearch}
+                onChange={(event) => setReportDraft({ ...reportDraft, includeMarketResearch: event.target.checked })}
+              />
+              Include AI market research
+            </label>
+            <div className="flex gap-2">
+              <button className="flex-1 rounded-lg border border-gray-200 py-3 text-sm font-bold" onClick={() => setReportDraft(null)}>
+                Cancel
+              </button>
+              <button className="flex-1 rounded-lg bg-estate-navy py-3 text-sm font-bold text-[#fbf3df]" onClick={handleCreateReport}>
+                Create
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  step = '1',
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  step?: string;
+}) {
+  return (
+    <div>
+      <label className="block text-[10px] text-gray-400 font-bold mb-1">{label}</label>
+      <input
+        type="number"
+        step={step}
+        className="w-full p-2.5 rounded-lg border border-gray-200 text-sm"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  );
+}
+
+function DealCard({
+  item,
+  report,
+  globalCurrency,
+  loadingReport,
+  onOpenReport,
+}: {
+  item: DealWithMetrics;
+  report?: DealReport;
+  globalCurrency: CurrencyCode;
+  loadingReport: boolean;
+  onOpenReport: () => void;
+}) {
+  const { deal, metrics } = item;
+  const dealCurrency = (deal.currency as CurrencyCode) || globalCurrency;
+  return (
+    <div className="estate-panel p-3 rounded-lg space-y-3">
+      <div className="flex justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-gray-900 truncate">{deal.name}</p>
+          <p className="text-[10px] text-gray-400">
+            {deal.assetType} • {deal.city || deal.location || deal.country || '—'}
+          </p>
+          <p className="text-[10px] text-gray-500 mt-1">
+            Purchase: {currencyService.format(deal.purchasePrice, dealCurrency)} • Equity:{' '}
+            {currencyService.format(deal.equityAmount, dealCurrency)}
+          </p>
+        </div>
+        <div className="text-right shrink-0">
+          <span className={`inline-flex rounded-full border px-2 py-1 text-[10px] font-black ${decisionClass(metrics.decision)}`}>
+            {metrics.decision || 'CHECK'} {metrics.score != null ? `${metrics.score}` : ''}
+          </span>
+          <p className="mt-2 text-[10px] text-gray-400 uppercase font-black">Cap Rate</p>
+          <p className="text-sm font-bold text-brand-700">{formatPct(metrics.capRate)}</p>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2">
+        <MiniMetric label="CoC" value={formatPct(metrics.cashOnCashAfterDebt ?? metrics.cashOnCash)} />
+        <MiniMetric label="LTV" value={formatPct(metrics.ltv)} />
+        <MiniMetric label="DSCR" value={formatRatio(metrics.dscr)} />
+      </div>
+
+      <button
+        onClick={onOpenReport}
+        disabled={loadingReport}
+        className="w-full rounded-lg border border-[#d8cdbc] bg-[#fffaf0] py-2 text-xs font-black text-estate-navy flex items-center justify-center gap-2 disabled:opacity-60"
+      >
+        {loadingReport ? <Loader2 size={14} className="animate-spin" /> : <FileText size={14} />}
+        Full Report
+      </button>
+
+      {report && <ReportView report={report} currency={dealCurrency} />}
+    </div>
+  );
+}
+
+function MiniMetric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg border border-[#e6ddcf] bg-[#fffdf7] p-2">
+      <p className="text-[9px] font-black uppercase text-estate-muted">{label}</p>
+      <p className="text-xs font-black text-estate-ink">{value}</p>
+    </div>
+  );
+}
+
+function ReportView({ report, currency }: { report: DealReport; currency: CurrencyCode }) {
+  const metrics = report.numericMetrics;
+  return (
+    <div className="rounded-lg border border-[#e1d6c5] bg-[#fffdf8] p-3 space-y-3">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <BarChart3 size={16} className="text-estate-navy" />
+          <p className="text-xs font-black text-estate-ink">Investment Report</p>
+        </div>
+        <span className={`rounded-full border px-2 py-1 text-[10px] font-black ${decisionClass(metrics.decision)}`}>
+          {metrics.decision} {metrics.score}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2">
+        <MiniMetric label="NOI" value={currencyService.format(metrics.noi, currency)} />
+        <MiniMetric label="After-tax cashflow" value={currencyService.format(metrics.cashFlowAfterTax, currency)} />
+        <MiniMetric label="IRR" value={formatPct(metrics.irr)} />
+        <MiniMetric label="FX change" value={formatPct(metrics.fxChangePct)} />
+      </div>
+
+      {metrics.warnings.length > 0 && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-2">
+          <div className="flex items-center gap-1 text-amber-800">
+            <AlertTriangle size={14} />
+            <p className="text-[10px] font-black uppercase">Risks</p>
+          </div>
+          <ul className="mt-1 space-y-1 text-[11px] text-amber-900">
+            {metrics.warnings.map((warning) => <li key={warning}>{warning}</li>)}
+          </ul>
+        </div>
+      )}
+
+      <div className="space-y-1">
+        <p className="text-[10px] font-black uppercase text-estate-muted">Scenarios</p>
+        {metrics.scenarios.map((scenario) => (
+          <div key={scenario.name} className="flex justify-between rounded-lg border border-[#eadfcd] px-2 py-1 text-[11px]">
+            <span className="font-bold capitalize">{scenario.name}</span>
+            <span>{formatPct(scenario.cashOnCashAfterDebt)} CoC • {formatPct(scenario.irr)} IRR</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="space-y-1">
+        <p className="text-[10px] font-black uppercase text-estate-muted">Portfolio comparison</p>
+        <p className="text-[11px] text-estate-ink">
+          {report.portfolioComparison.matchingAssets} matching assets • Cap delta {formatPct(report.portfolioComparison.capRateDelta)} • CoC delta {formatPct(report.portfolioComparison.cashOnCashDelta)}
+        </p>
+        {report.portfolioComparison.notes.map((note) => <p key={note} className="text-[10px] text-gray-500">{note}</p>)}
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center gap-1">
+          <Search size={14} className="text-estate-navy" />
+          <p className="text-[10px] font-black uppercase text-estate-muted">Market research</p>
+          <span className="text-[10px] font-bold text-gray-400">({report.marketResearch.status})</span>
+        </div>
+        {report.marketResearch.warning && <p className="text-[11px] text-amber-700">{report.marketResearch.warning}</p>}
+        {report.marketResearch.text && <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-estate-ink">{report.marketResearch.text}</p>}
+        {report.sources.length > 0 && (
+          <div className="space-y-1">
+            {report.sources.slice(0, 5).map((source) => (
+              <a key={source.uri} href={source.uri} target="_blank" rel="noreferrer" className="flex items-center gap-1 text-[10px] font-bold text-estate-navy underline">
+                <ExternalLink size={11} />
+                {source.title}
+              </a>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

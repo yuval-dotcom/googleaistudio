@@ -3,7 +3,7 @@
  * Maps API responses to the frontend Property / Transaction shapes.
  */
 
-import type { Property, Transaction, Company, DealWithMetrics, PropertyType } from '../types';
+import type { Property, Transaction, Company, DealWithMetrics, DealReport, PropertyType } from '../types';
 import { getToken } from './nodeAuthService';
 
 const API = '';
@@ -302,17 +302,47 @@ export const nodeApiDataService = {
   async createDeal(payload: {
     name: string;
     assetType: string;
+    country?: string;
+    city?: string;
+    address?: string;
+    currency?: string;
     purchasePrice: number;
     equityAmount: number;
     loanAmount?: number;
     interestRate?: number;
     holdYears?: number;
+    amortizationYears?: number;
+    annualDebtService?: number;
     expectedRent?: number;
     expectedOccupancy?: number;
     operatingExpenses?: number;
+    acquisitionCosts?: number;
+    saleCosts?: number;
+    capexReserve?: number;
+    rentGrowthRate?: number;
+    expenseGrowthRate?: number;
+    exitCapRate?: number;
+    terminalValue?: number;
+    incomeTaxRate?: number;
+    purchaseExchangeRate?: number;
+    currentExchangeRate?: number;
     location?: string;
   }): Promise<DealWithMetrics> {
     const res = await fetch(API + '/api/deals', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || res.statusText);
+    return data;
+  },
+
+  async createDealReport(
+    dealId: string,
+    payload: { privacyMode: 'anonymous' | 'full_address'; includeMarketResearch: boolean },
+  ): Promise<DealReport> {
+    const res = await fetch(API + `/api/deals/${encodeURIComponent(dealId)}/report`, {
       method: 'POST',
       headers: authHeaders(),
       body: JSON.stringify(payload),

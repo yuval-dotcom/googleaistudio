@@ -2,6 +2,7 @@ import type { NodeUser } from '../services/nodeAuthService';
 import type {
   Company,
   CurrencyCode,
+  DealReport,
   DealWithMetrics,
   Language,
   Property,
@@ -61,16 +62,36 @@ export interface DataServicePort {
   createDeal?(payload: {
     name: string;
     assetType: string;
+    country?: string;
+    city?: string;
+    address?: string;
+    currency?: string;
     purchasePrice: number;
     equityAmount: number;
     loanAmount?: number;
     interestRate?: number;
     holdYears?: number;
+    amortizationYears?: number;
+    annualDebtService?: number;
     expectedRent?: number;
     expectedOccupancy?: number;
     operatingExpenses?: number;
+    acquisitionCosts?: number;
+    saleCosts?: number;
+    capexReserve?: number;
+    rentGrowthRate?: number;
+    expenseGrowthRate?: number;
+    exitCapRate?: number;
+    terminalValue?: number;
+    incomeTaxRate?: number;
+    purchaseExchangeRate?: number;
+    currentExchangeRate?: number;
     location?: string;
   }): Promise<DealWithMetrics>;
+  createDealReport?(
+    dealId: string,
+    payload: { privacyMode: 'anonymous' | 'full_address'; includeMarketResearch: boolean },
+  ): Promise<DealReport>;
 }
 
 export interface AppViewModel {

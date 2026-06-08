@@ -119,8 +119,10 @@ app.get('/api', (req, res) => {
           'List analyzed potential deals (each with metrics)',
         'GET /api/deals/:id':
           'Get a single potential deal + metrics',
+        'POST /api/deals/:id/report':
+          'Create a full deal report (body: privacyMode anonymous/full_address, includeMarketResearch?)',
         'POST /api/deals':
-          'Create and analyze potential deal (body: name, assetType, purchasePrice, equityAmount, loanAmount?, interestRate?, holdYears?, expectedRent?, expectedOccupancy?, operatingExpenses?, location?)',
+          'Create and analyze potential deal (body: name, country?, currency?, assetType, purchasePrice, equityAmount, loanAmount?, interestRate?, holdYears?, expectedRent?, expectedOccupancy?, operatingExpenses?, location?)',
       },
       transactions: {
         'GET /api/transactions':

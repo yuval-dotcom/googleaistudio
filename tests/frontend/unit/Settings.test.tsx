@@ -5,11 +5,10 @@ import { currencyService } from '../../../services/currencyService';
 import type { Company } from '../../../types';
 
 vi.mock('../../../services/currencyService', () => {
-  const actual = vi.importActual('../../../services/currencyService') as any;
   return {
     currencyService: {
-      ...actual.currencyService,
       getRates: vi.fn(() => ({ NIS: 1, USD: 3.75, EUR: 4.05 })),
+      subscribe: vi.fn(() => vi.fn()),
       setRate: vi.fn(),
       fetchLiveRates: vi.fn().mockResolvedValue(undefined),
     },
@@ -106,4 +105,3 @@ describe('Settings view', () => {
     });
   });
 });
-

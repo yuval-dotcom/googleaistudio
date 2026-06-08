@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/authMiddleware.js';
-import { claimAiInteraction, type AiQuotaResult } from '../services/aiUsageService.js';
+import { claimAiInteraction, toQuotaResponse, type AiQuotaResult } from '../services/aiUsageService.js';
 import { isRateLimitAllowed } from '../services/rateLimiterService.js';
 import { generateText, generateTextStream } from '../services/aiService.js';
 
@@ -18,6 +18,7 @@ function setQuotaHeaders(res: Response, quota: AiQuotaResult): void {
   if (quota.limit != null) res.setHeader('X-AI-Daily-Limit', String(quota.limit));
   if (quota.remaining != null) res.setHeader('X-AI-Daily-Remaining', String(quota.remaining));
   res.setHeader('X-AI-Daily-Reset', quota.resetAt);
+  res.setHeader('X-AI-Usage-Kind', quota.usageKind);
 }
 
 export async function handleAiRequest(req: AuthRequest & Request, res: Response) {
@@ -52,7 +53,7 @@ export async function handleAiRequest(req: AuthRequest & Request, res: Response)
     if (!quota.allowed) {
       res.status(429).json({
         error: 'Daily AI interaction limit reached. Please try again tomorrow.',
-        quota,
+        quota: toQuotaResponse(quota),
       });
       return;
     }

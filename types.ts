@@ -96,23 +96,135 @@ export interface Transaction {
 export interface DealWithMetrics {
   deal: {
     id: string;
+    userId?: string | null;
     name: string;
     location?: string | null;
+    country?: string | null;
+    city?: string | null;
+    address?: string | null;
+    currency?: string | null;
     assetType: string;
     purchasePrice: number;
     equityAmount: number;
     loanAmount?: number | null;
     interestRate?: number | null;
     holdYears?: number | null;
+    amortizationYears?: number | null;
+    annualDebtService?: number | null;
     expectedRent?: number | null;
     expectedOccupancy?: number | null;
     operatingExpenses?: number | null;
+    acquisitionCosts?: number | null;
+    saleCosts?: number | null;
+    capexReserve?: number | null;
+    rentGrowthRate?: number | null;
+    expenseGrowthRate?: number | null;
+    exitCapRate?: number | null;
+    terminalValue?: number | null;
+    incomeTaxRate?: number | null;
+    purchaseExchangeRate?: number | null;
+    currentExchangeRate?: number | null;
   };
   metrics: {
     noi: number;
     capRate: number;
     cashOnCash: number;
+    cashOnCashAfterDebt?: number;
+    ltv?: number;
+    dscr?: number | null;
+    irr?: number | null;
+    score?: number;
+    decision?: string;
   };
+}
+
+export interface DealReport {
+  id: string;
+  dealId: string;
+  privacyMode: 'anonymous' | 'full_address';
+  includeMarketResearch: boolean;
+  numericMetrics: {
+    grossPotentialIncome: number;
+    effectiveGrossIncome: number;
+    operatingExpenses: number;
+    capexReserve: number;
+    noi: number;
+    capRate: number;
+    totalCashInvested: number;
+    annualDebtService: number;
+    cashFlowBeforeTax: number;
+    taxEstimate: number;
+    cashFlowAfterTax: number;
+    cashOnCash: number;
+    cashOnCashAfterDebt: number;
+    ltv: number;
+    debtYield: number | null;
+    dscr: number | null;
+    irr: number | null;
+    terminalValue: number;
+    netSaleProceeds: number;
+    fxChangePct: number | null;
+    fxImpactOnPurchaseBasis: number | null;
+    score: number;
+    decision: 'BUY' | 'CHECK' | 'AVOID';
+    warnings: string[];
+    cashFlow: Array<{
+      year: number;
+      revenue: number;
+      expenses: number;
+      capexReserve: number;
+      noi: number;
+      debtService: number;
+      tax: number;
+      cashFlowAfterTax: number;
+      terminalValue: number;
+      netSaleProceeds: number;
+      totalCashFlow: number;
+    }>;
+    scenarios: Array<{
+      name: 'downside' | 'base' | 'upside';
+      noi: number;
+      capRate: number;
+      cashOnCashAfterDebt: number;
+      dscr: number | null;
+      irr: number | null;
+    }>;
+  };
+  portfolioComparison: {
+    matchingAssets: number;
+    averageCapRate: number | null;
+    averageCashOnCash: number | null;
+    averageLtv: number | null;
+    capRateDelta: number | null;
+    cashOnCashDelta: number | null;
+    notes: string[];
+  };
+  marketResearch: {
+    status: 'verified' | 'unverified' | 'unavailable' | 'skipped';
+    text: string;
+    sources: Array<{ title: string; uri: string }>;
+    queries: string[];
+    privacyMode: 'anonymous' | 'full_address';
+    checkedAt: string;
+    warning?: string;
+  };
+  sources: Array<{ title: string; uri: string }>;
+  usageQuota?: {
+    allowed: boolean;
+    usageKind: string;
+    limit: number | null;
+    used: number;
+    remaining: number | null;
+    resetAt: string;
+    windows: Array<{
+      periodType: 'day' | 'month';
+      limit: number | null;
+      used: number;
+      remaining: number | null;
+      resetAt: string;
+    }>;
+  };
+  createdAt: string;
 }
 
 export enum ViewState {

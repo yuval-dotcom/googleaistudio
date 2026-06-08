@@ -6,5 +6,6 @@ const router = Router();
 router.get('/', dealController.list);
 router.get('/:id', dealController.getOne);
 router.post('/', dealController.create);
+router.post('/:id/report', dealController.createReport);
 
 export default router;

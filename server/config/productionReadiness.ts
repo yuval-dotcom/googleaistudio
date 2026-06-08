@@ -1,6 +1,14 @@
 const REQUIRED_ENV = ['DATABASE_URL', 'DIRECT_URL', 'JWT_SECRET'] as const;
 const STORAGE_ENV = ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_STORAGE_BUCKET'] as const;
-const OPTIONAL_ENV = ['GEMINI_API_KEY', 'AI_DAILY_LIMIT', 'ADMIN_EMAILS'] as const;
+const OPTIONAL_ENV = [
+  'GEMINI_API_KEY',
+  'AI_DAILY_LIMIT',
+  'AI_CHAT_DAILY_LIMIT',
+  'AI_CHAT_MONTHLY_LIMIT',
+  'AI_REPORT_DAILY_LIMIT',
+  'AI_REPORT_MONTHLY_LIMIT',
+  'ADMIN_EMAILS',
+] as const;
 
 type EnvMap = NodeJS.ProcessEnv | Record<string, string | undefined>;
 
@@ -17,8 +25,9 @@ function getMissing(keys: readonly string[], env: EnvMap) {
 }
 
 function getOptionalAiDailyLimit(env: EnvMap) {
-  if (!hasUsableValue(env.AI_DAILY_LIMIT)) return 20;
-  const parsed = Number.parseInt(String(env.AI_DAILY_LIMIT), 10);
+  const raw = hasUsableValue(env.AI_CHAT_DAILY_LIMIT) ? env.AI_CHAT_DAILY_LIMIT : env.AI_DAILY_LIMIT;
+  if (!hasUsableValue(raw)) return 20;
+  const parsed = Number.parseInt(String(raw), 10);
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 20;
 }
 
@@ -49,6 +58,9 @@ export function getProductionReadiness(env: EnvMap = process.env) {
       configured: hasUsableValue(env.GEMINI_API_KEY),
       optional: true,
       dailyLimit: getOptionalAiDailyLimit(env),
+      chatMonthlyLimit: hasUsableValue(env.AI_CHAT_MONTHLY_LIMIT) ? Number.parseInt(String(env.AI_CHAT_MONTHLY_LIMIT), 10) : 300,
+      reportDailyLimit: hasUsableValue(env.AI_REPORT_DAILY_LIMIT) ? Number.parseInt(String(env.AI_REPORT_DAILY_LIMIT), 10) : 5,
+      reportMonthlyLimit: hasUsableValue(env.AI_REPORT_MONTHLY_LIMIT) ? Number.parseInt(String(env.AI_REPORT_MONTHLY_LIMIT), 10) : 50,
     },
   };
 

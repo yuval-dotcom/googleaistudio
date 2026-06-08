@@ -6,6 +6,15 @@ vi.mock('../../../server/services/rateLimiterService.js', () => ({
 
 vi.mock('../../../server/services/aiUsageService.js', () => ({
   claimAiInteraction: vi.fn(),
+  toQuotaResponse: vi.fn((quota) => ({
+    allowed: quota.allowed,
+    usageKind: quota.usageKind,
+    limit: quota.limit,
+    used: quota.used,
+    remaining: quota.remaining,
+    resetAt: quota.resetAt,
+    windows: quota.windows,
+  })),
 }));
 
 vi.mock('../../../server/services/aiService.js', () => ({
@@ -17,6 +26,34 @@ import { isRateLimitAllowed } from '../../../server/services/rateLimiterService.
 import { claimAiInteraction } from '../../../server/services/aiUsageService.js';
 import { generateText, generateTextStream } from '../../../server/services/aiService.js';
 import { handleAiRequest } from '../../../server/controllers/aiController.js';
+
+function makeQuota(overrides = {}) {
+  const base = {
+    allowed: true,
+    usageKind: 'chat',
+    limit: 20,
+    used: 1,
+    remaining: 19,
+    resetAt: '2026-06-05T00:00:00.000Z',
+    windows: [
+      {
+        periodType: 'day',
+        limit: 20,
+        used: 1,
+        remaining: 19,
+        resetAt: '2026-06-05T00:00:00.000Z',
+      },
+      {
+        periodType: 'month',
+        limit: 300,
+        used: 1,
+        remaining: 299,
+        resetAt: '2026-07-01T00:00:00.000Z',
+      },
+    ],
+  };
+  return { ...base, ...overrides };
+}
 
 function makeRes() {
   return {
@@ -38,13 +75,7 @@ describe('aiController', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     process.env.GEMINI_API_KEY = 'test-key';
-    claimAiInteraction.mockResolvedValue({
-      allowed: true,
-      limit: 20,
-      used: 1,
-      remaining: 19,
-      resetAt: '2026-06-05T00:00:00.000Z',
-    });
+    claimAiInteraction.mockResolvedValue(makeQuota());
   });
 
   it('returns 429 when rate limit blocks request', async () => {
@@ -82,18 +113,34 @@ describe('aiController', () => {
     expect(generateText).toHaveBeenCalledWith('test-key', { prompt: 'hello', systemInstruction: undefined });
     expect(res.setHeader).toHaveBeenCalledWith('X-AI-Daily-Limit', '20');
     expect(res.setHeader).toHaveBeenCalledWith('X-AI-Daily-Remaining', '19');
+    expect(res.setHeader).toHaveBeenCalledWith('X-AI-Usage-Kind', 'chat');
     expect(res.json).toHaveBeenCalledWith({ text: 'ok' });
   });
 
   it('returns 429 when daily user quota is exhausted', async () => {
     isRateLimitAllowed.mockReturnValue(true);
-    claimAiInteraction.mockResolvedValue({
+    claimAiInteraction.mockResolvedValue(makeQuota({
       allowed: false,
       limit: 20,
       used: 20,
       remaining: 0,
-      resetAt: '2026-06-05T00:00:00.000Z',
-    });
+      windows: [
+        {
+          periodType: 'day',
+          limit: 20,
+          used: 20,
+          remaining: 0,
+          resetAt: '2026-06-05T00:00:00.000Z',
+        },
+        {
+          periodType: 'month',
+          limit: 300,
+          used: 20,
+          remaining: 280,
+          resetAt: '2026-07-01T00:00:00.000Z',
+        },
+      ],
+    }));
     const req = { ip: '127.0.0.1', userId: 'user-1', body: { prompt: 'hello', stream: false } };
     const res = makeRes();
 
@@ -104,10 +151,27 @@ describe('aiController', () => {
       error: 'Daily AI interaction limit reached. Please try again tomorrow.',
       quota: {
         allowed: false,
+        usageKind: 'chat',
         limit: 20,
         used: 20,
         remaining: 0,
         resetAt: '2026-06-05T00:00:00.000Z',
+        windows: [
+          {
+            periodType: 'day',
+            limit: 20,
+            used: 20,
+            remaining: 0,
+            resetAt: '2026-06-05T00:00:00.000Z',
+          },
+          {
+            periodType: 'month',
+            limit: 300,
+            used: 20,
+            remaining: 280,
+            resetAt: '2026-07-01T00:00:00.000Z',
+          },
+        ],
       },
     });
     expect(generateText).not.toHaveBeenCalled();

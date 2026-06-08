@@ -27,6 +27,46 @@ export async function runGenerate(
   return { text: result?.text ?? '' };
 }
 
+export async function runGenerateGrounded(
+  apiKey: string | undefined,
+  {
+    prompt,
+    systemInstruction,
+  }: { prompt: string; systemInstruction?: string },
+): Promise<{
+  text: string;
+  sources: { title: string; uri: string }[];
+  queries: string[];
+}> {
+  if (!apiKey?.trim()) {
+    throw new Error('GEMINI_API_KEY is not configured');
+  }
+  const ai = new GoogleGenAI({ apiKey: apiKey.trim() });
+  const result = await ai.models.generateContent({
+    model: MODEL,
+    contents: prompt,
+    config: {
+      systemInstruction,
+      temperature: 0.35,
+      tools: [{ googleSearch: {} }],
+    },
+  });
+
+  const metadata = result.candidates?.[0]?.groundingMetadata;
+  const sources = (metadata?.groundingChunks || [])
+    .map((chunk) => ({
+      title: chunk.web?.title || chunk.web?.uri || 'Source',
+      uri: chunk.web?.uri || '',
+    }))
+    .filter((source) => source.uri);
+
+  return {
+    text: result?.text ?? '',
+    sources,
+    queries: metadata?.webSearchQueries || [],
+  };
+}
+
 export async function* runGenerateStream(
   apiKey: string | undefined,
   {

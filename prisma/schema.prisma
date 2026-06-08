@@ -52,19 +52,24 @@ model User {
   updatedAt    DateTime @updatedAt
   assets       Asset[]
   aiUsages     AiUsage[]
+  potentialDeals PotentialDeal[]
+  dealReports  DealReport[]
 }
 
 model AiUsage {
   id          String   @id @default(uuid())
   userId      String
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usageKind   String   @default("chat")
+  periodType  String   @default("day")
   periodStart DateTime
   count       Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  @@unique([userId, periodStart])
+  @@unique([userId, usageKind, periodType, periodStart])
   @@index([periodStart])
+  @@index([userId, usageKind, periodType])
 }
 
 // 1. טבלת נכסים (הנכס הפיזי, הקרן או נכס פנסיוני)
@@ -216,8 +221,14 @@ model BankAccount {
 // 9. עסקאות חדשות לבחינה (אנליזה ולא נכס קיים)
 model PotentialDeal {
   id                String   @id @default(uuid())
+  userId            String?
+  user              User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   name              String
   location          String?
+  country           String?  @default("IL")
+  city              String?
+  address           String?
+  currency          String   @default("NIS")
   assetType         AssetType
 
   purchasePrice     Float
@@ -225,10 +236,45 @@ model PotentialDeal {
   loanAmount        Float
   interestRate      Float?  // ריבית משוערת
   holdYears         Int?    // תקופת החזקה
+  amortizationYears Int?
+  annualDebtService Float?
 
   expectedRent      Float?  // שכירות שנתית/חודשית צפויה
   expectedOccupancy Float?  // 0-1
   operatingExpenses Float?  // הוצאות תפעול שנתיות
+  acquisitionCosts  Float   @default(0)
+  saleCosts         Float   @default(0)
+  capexReserve      Float   @default(0)
+  rentGrowthRate    Float?
+  expenseGrowthRate Float?
+  exitCapRate       Float?
+  terminalValue     Float?
+  incomeTaxRate     Float?
+  purchaseExchangeRate Float?
+  currentExchangeRate  Float?
 
   createdAt         DateTime @default(now())
+  reports           DealReport[]
+
+  @@index([userId])
+  @@index([country, assetType])
+}
+
+model DealReport {
+  id                    String   @id @default(uuid())
+  dealId                String
+  deal                  PotentialDeal @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  userId                String?
+  user                  User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  privacyMode           String
+  includeMarketResearch Boolean  @default(false)
+  numericMetrics        Json
+  portfolioComparison   Json
+  marketResearch        Json
+  sources               Json
+  usageQuota            Json?
+  createdAt             DateTime @default(now())
+
+  @@index([dealId])
+  @@index([userId])
 }
