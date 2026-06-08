@@ -2,6 +2,12 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../../server/services/adminLogService.js', () => ({
+  createAuditLog: vi.fn(),
+  createSystemLog: vi.fn(),
+}));
+
 import {
   getUploadMiddleware,
   handleDeleteUpload,

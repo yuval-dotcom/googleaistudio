@@ -27,6 +27,7 @@ import {
   findUserByEmail,
   findUserById,
   listUsers,
+  setUserActiveById,
   updateUserRole,
   verifyPassword,
 } from '../../../server/services/authService.js';
@@ -63,7 +64,7 @@ describe('authService', () => {
           role: 'PARTNER',
         },
       });
-      expect(out).toEqual({ id: 'u1', email: 'test@example.com', name: 'Yuval', role: 'PARTNER' });
+      expect(out).toEqual({ id: 'u1', email: 'test@example.com', name: 'Yuval', role: 'PARTNER', isActive: true });
     });
 
     it('creates admin user when email is configured in ADMIN_EMAILS', async () => {
@@ -115,7 +116,7 @@ describe('authService', () => {
     it('returns safe user when password is valid', async () => {
       bcrypt.compare.mockResolvedValue(true);
       const out = await verifyPassword({ id: 'u1', email: 'a@b.com', name: 'A', passwordHash: 'x' }, '123456');
-      expect(out).toEqual({ id: 'u1', email: 'a@b.com', name: 'A', role: 'PARTNER' });
+      expect(out).toEqual({ id: 'u1', email: 'a@b.com', name: 'A', role: 'PARTNER', isActive: true });
     });
 
     it('throws INVALID_CREDENTIALS when password is invalid', async () => {
@@ -124,16 +125,23 @@ describe('authService', () => {
         verifyPassword({ id: 'u1', email: 'a@b.com', name: 'A', passwordHash: 'x' }, 'wrong')
       ).rejects.toThrow('INVALID_CREDENTIALS');
     });
+
+    it('throws USER_DISABLED when password is valid but user is inactive', async () => {
+      bcrypt.compare.mockResolvedValue(true);
+      await expect(
+        verifyPassword({ id: 'u1', email: 'a@b.com', name: 'A', passwordHash: 'x', isActive: false }, '123456')
+      ).rejects.toThrow('USER_DISABLED');
+    });
   });
 
   describe('findUserById', () => {
     it('uses select to return safe fields only', async () => {
       const createdAt = new Date();
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A', role: 'PARTNER', createdAt });
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.com', name: 'A', role: 'PARTNER', isActive: true, createdAt });
       await findUserById('u1');
       expect(prisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'u1' },
-        select: { id: true, email: true, name: true, role: true, createdAt: true },
+        select: { id: true, email: true, name: true, role: true, isActive: true, createdAt: true },
       });
     });
   });
@@ -143,10 +151,10 @@ describe('authService', () => {
       prisma.user.findMany.mockResolvedValue([{ id: 'u1', email: 'a@b.com', role: 'PARTNER' }]);
       const out = await listUsers();
       expect(prisma.user.findMany).toHaveBeenCalledWith({
-        select: { id: true, email: true, name: true, role: true, createdAt: true },
+        select: { id: true, email: true, name: true, role: true, isActive: true, createdAt: true },
         orderBy: { createdAt: 'desc' },
       });
-      expect(out).toEqual([{ id: 'u1', email: 'a@b.com', name: undefined, role: 'PARTNER' }]);
+      expect(out).toEqual([{ id: 'u1', email: 'a@b.com', name: undefined, role: 'PARTNER', isActive: true }]);
     });
   });
 
@@ -176,6 +184,35 @@ describe('authService', () => {
 
       await expect(deleteUserById('u1')).rejects.toThrow('ENV_ADMIN_CANNOT_BE_DELETED');
       expect(prisma.user.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('setUserActiveById', () => {
+    it('updates active status after checking existence', async () => {
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'user@example.com' });
+      prisma.user.update.mockResolvedValue({
+        id: 'u1',
+        email: 'user@example.com',
+        name: null,
+        role: 'PARTNER',
+        isActive: false,
+      });
+
+      const out = await setUserActiveById('u1', false);
+
+      expect(prisma.user.update).toHaveBeenCalledWith({
+        where: { id: 'u1' },
+        data: { isActive: false },
+      });
+      expect(out.isActive).toBe(false);
+    });
+
+    it('does not disable a configured environment admin', async () => {
+      process.env.ADMIN_EMAILS = 'owner@example.com';
+      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'owner@example.com' });
+
+      await expect(setUserActiveById('u1', false)).rejects.toThrow('ENV_ADMIN_CANNOT_BE_DISABLED');
+      expect(prisma.user.update).not.toHaveBeenCalled();
     });
   });
 });

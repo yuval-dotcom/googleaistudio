@@ -57,10 +57,19 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
     return;
   }
   verifyToken(token)
-    .then((payload) => {
-      req.userId = payload.userId;
-      req.userEmail = payload.email;
-      req.userRole = payload.role;
+    .then(async (payload) => {
+      if (!payload.userId) {
+        res.status(401).json({ error: 'Invalid or expired token' });
+        return;
+      }
+      const user = await authService.findUserById(payload.userId);
+      if (!user) {
+        res.status(401).json({ error: 'User not found or disabled' });
+        return;
+      }
+      req.userId = user.id;
+      req.userEmail = user.email;
+      req.userRole = user.role;
       next();
     })
     .catch(() => {
@@ -77,6 +86,14 @@ export async function requireAdmin(
   try {
     if (!req.userId) {
       res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+    if (req.userRole) {
+      if (req.userRole !== 'ADMIN') {
+        res.status(403).json({ error: 'Admin access required' });
+        return;
+      }
+      next();
       return;
     }
     const user = await authService.findUserById(req.userId);

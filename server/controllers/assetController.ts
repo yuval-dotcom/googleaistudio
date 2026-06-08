@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as assetService from '../services/assetService.js';
 import * as financeService from '../services/financeService.js';
+import { createAuditLog } from '../services/adminLogService.js';
 
 interface AuthRequest extends Request {
   userId?: string;
@@ -128,6 +129,16 @@ export async function create(
       },
       req.userId ?? null,
     );
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.userId,
+      action: 'create_asset',
+      entityType: 'asset',
+      entityId: asset.id,
+      assetId: asset.id,
+      message: 'Asset created',
+      metadata: { type: asset.type, country: asset.country, currency: asset.currency },
+    });
     res.status(201).json(asset);
   } catch (err) {
     next(err);
@@ -153,6 +164,16 @@ export async function update(
       (req.body as any) || {},
       req.userId ?? null,
     );
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.userId,
+      action: 'update_asset',
+      entityType: 'asset',
+      entityId: req.params.id,
+      assetId: req.params.id,
+      message: 'Asset updated',
+      metadata: { fields: Object.keys((req.body as Record<string, unknown> | undefined) || {}) },
+    });
     res.json(updated);
   } catch (err) {
     next(err);
@@ -174,6 +195,16 @@ export async function remove(
       return;
     }
     await assetService.deleteAsset(req.params.id, req.userId ?? null);
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.userId,
+      action: 'delete_asset',
+      entityType: 'asset',
+      entityId: req.params.id,
+      assetId: req.params.id,
+      message: 'Asset deleted',
+      metadata: { type: existing.type, country: existing.country },
+    });
     res.status(204).send();
   } catch (err) {
     next(err);

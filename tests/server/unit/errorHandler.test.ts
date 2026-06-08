@@ -1,6 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+
+vi.mock('../../../server/services/adminLogService.js', () => ({
+  createSystemLog: vi.fn(),
+}));
+
 import { errorHandler } from '../../../server/middleware/errorHandler.ts';
 import { HttpError } from '../../../server/errors/HttpError.ts';
+import { createSystemLog } from '../../../server/services/adminLogService.js';
 
 function makeRes() {
   return {
@@ -18,6 +24,7 @@ describe('errorHandler middleware', () => {
     consoleErrorSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
+    vi.mocked(createSystemLog).mockClear();
   });
 
   afterEach(() => {
@@ -37,6 +44,7 @@ describe('errorHandler middleware', () => {
       success: false,
       message: 'Not found',
     });
+    expect(createSystemLog).not.toHaveBeenCalled();
   });
 
   it('returns 500 with original message in non-production', () => {
@@ -52,6 +60,11 @@ describe('errorHandler middleware', () => {
       success: false,
       message: 'boom',
     });
+    expect(createSystemLog).toHaveBeenCalledWith(expect.objectContaining({
+      source: 'api',
+      statusCode: 500,
+      message: 'boom',
+    }));
   });
 
   it('returns generic message in production', () => {
@@ -69,4 +82,3 @@ describe('errorHandler middleware', () => {
     });
   });
 });
-

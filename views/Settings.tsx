@@ -1,9 +1,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Save, LogOut, RefreshCw, Loader2, User, Building2, Plus, Trash2, Server, ExternalLink, ShieldCheck, KeyRound } from 'lucide-react';
+import { ArrowLeft, Save, LogOut, RefreshCw, Loader2, User, Building2, Plus, Trash2, Server, ExternalLink, ShieldCheck, KeyRound, Activity, AlertTriangle, Clock, FileText } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
 import type { AppUser } from '../models/appModel';
-import { deleteAdminUser, listAdminUsers, resetAdminUserPassword, updateAdminUserRole, type AdminUser } from '../services/adminUserService';
+import { deleteAdminUser, listAdminLogs, listAdminUserSummaries, listAdminUsers, resetAdminUserPassword, updateAdminUserRole, updateAdminUserStatus, type AdminLogEntry, type AdminLogType, type AdminUser, type AdminUserSummary } from '../services/adminUserService';
 import { CurrencyCode, Language, Company, type UserRole } from '../types';
 import { t, translateRole } from '../services/translationService';
 
@@ -30,8 +30,14 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   const [newCompanyOwnership, setNewCompanyOwnership] = useState('100');
   const [isSavingCompany, setIsSavingCompany] = useState(false);
   const [adminUsers, setAdminUsers] = useState<AdminUser[]>([]);
+  const [adminSummaries, setAdminSummaries] = useState<AdminUserSummary[]>([]);
+  const [adminLogs, setAdminLogs] = useState<AdminLogEntry[]>([]);
+  const [adminLogType, setAdminLogType] = useState<AdminLogType>('all');
+  const [adminLogUserId, setAdminLogUserId] = useState('');
   const [adminLoading, setAdminLoading] = useState(false);
+  const [adminLogsLoading, setAdminLogsLoading] = useState(false);
   const [adminError, setAdminError] = useState<string | null>(null);
+  const [adminLogsError, setAdminLogsError] = useState<string | null>(null);
   const [resetPasswordByUser, setResetPasswordByUser] = useState<Record<string, string>>({});
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
 
@@ -39,20 +45,76 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   const rtl = lang === 'he';
   const startIconClass = rtl ? 'right-3' : 'left-3';
   const passwordInputPadding = rtl ? 'pr-8 pl-3' : 'pl-8 pr-3';
+  const adminSummaryByUserId = new Map(adminSummaries.map((summary) => [summary.id, summary]));
+  const adminUserById = new Map(adminUsers.map((user) => [user.id, user]));
+
+  const formatDate = (value?: string | null) => {
+    if (!value) return t('no_activity_yet', lang);
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return t('no_activity_yet', lang);
+    return new Intl.DateTimeFormat(lang === 'he' ? 'he-IL' : 'en-US', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    }).format(date);
+  };
+
+  const formatLogAction = (action?: string | null) => {
+    const labels: Record<string, Record<Language, string>> = {
+      register: { en: 'Registered', he: 'הרשמה' },
+      login: { en: 'Login', he: 'התחברות' },
+      create_asset: { en: 'Created asset', he: 'יצירת נכס' },
+      update_asset: { en: 'Updated asset', he: 'עדכון נכס' },
+      delete_asset: { en: 'Deleted asset', he: 'מחיקת נכס' },
+      create_transaction: { en: 'Created transaction', he: 'יצירת תנועה' },
+      update_transaction: { en: 'Updated transaction', he: 'עדכון תנועה' },
+      delete_transaction: { en: 'Deleted transaction', he: 'מחיקת תנועה' },
+      upload_document: { en: 'Uploaded document', he: 'העלאת מסמך' },
+      delete_document: { en: 'Deleted document', he: 'מחיקת מסמך' },
+      password_reset: { en: 'Password reset', he: 'איפוס סיסמה' },
+      role_change: { en: 'Role change', he: 'שינוי תפקיד' },
+      freeze_user: { en: 'Frozen user', he: 'הקפאת משתמש' },
+      restore_user: { en: 'Restored user', he: 'החזרת משתמש' },
+      delete_user: { en: 'Deleted user', he: 'מחיקת משתמש' },
+      admin_secret_password_reset: { en: 'Admin secret reset', he: 'איפוס סודי לאדמין' },
+    };
+    return labels[action || '']?.[lang] || String(action || '').replace(/_/g, ' ');
+  };
 
   const loadAdminUsers = useCallback(async () => {
     if (!isAdmin) return;
     setAdminLoading(true);
     setAdminError(null);
     try {
-      const users = await listAdminUsers();
+      const [users, summaries] = await Promise.all([
+        listAdminUsers(),
+        listAdminUserSummaries(),
+      ]);
       setAdminUsers(users);
+      setAdminSummaries(summaries);
     } catch (error: any) {
-      setAdminError(error.message || t('failed_to_load_users', lang));
+      setAdminError(error.message || t('failed_to_load_admin_data', lang));
     } finally {
       setAdminLoading(false);
     }
   }, [isAdmin, lang]);
+
+  const loadAdminLogs = useCallback(async () => {
+    if (!isAdmin) return;
+    setAdminLogsLoading(true);
+    setAdminLogsError(null);
+    try {
+      const response = await listAdminLogs({
+        type: adminLogType,
+        userId: adminLogUserId || undefined,
+        limit: 50,
+      });
+      setAdminLogs(response.items);
+    } catch (error: any) {
+      setAdminLogsError(error.message || t('failed_to_load_logs', lang));
+    } finally {
+      setAdminLogsLoading(false);
+    }
+  }, [adminLogType, adminLogUserId, isAdmin, lang]);
 
   useEffect(() => {
     setRates(currencyService.getRates());
@@ -73,6 +135,10 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   useEffect(() => {
     void loadAdminUsers();
   }, [loadAdminUsers]);
+
+  useEffect(() => {
+    void loadAdminLogs();
+  }, [loadAdminLogs]);
 
   const handleChange = (code: CurrencyCode, value: string) => {
     const num = parseFloat(value);
@@ -118,6 +184,8 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
     try {
       await resetAdminUserPassword(userId, newPassword);
       setResetPasswordByUser((prev) => ({ ...prev, [userId]: '' }));
+      void loadAdminUsers();
+      void loadAdminLogs();
     } catch (error: any) {
       setAdminError(error.message || t('failed_to_reset_password', lang));
     } finally {
@@ -131,8 +199,27 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
     try {
       const updated = await updateAdminUserRole(userId, role);
       setAdminUsers((prev) => prev.map((user) => (user.id === userId ? updated : user)));
+      void loadAdminUsers();
+      void loadAdminLogs();
     } catch (error: any) {
       setAdminError(error.message || t('failed_to_update_role', lang));
+    } finally {
+      setSavingUserId(null);
+    }
+  };
+
+  const handleStatusChange = async (user: AdminUser) => {
+    if (user.id === currentUser?.id) return;
+    const nextIsActive = user.isActive === false;
+    setSavingUserId(user.id);
+    setAdminError(null);
+    try {
+      const updated = await updateAdminUserStatus(user.id, nextIsActive);
+      setAdminUsers((prev) => prev.map((item) => (item.id === user.id ? updated : item)));
+      void loadAdminUsers();
+      void loadAdminLogs();
+    } catch (error: any) {
+      setAdminError(error.message || t('failed_to_update_status', lang));
     } finally {
       setSavingUserId(null);
     }
@@ -147,6 +234,8 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
     try {
       await deleteAdminUser(user.id);
       setAdminUsers((prev) => prev.filter((item) => item.id !== user.id));
+      void loadAdminUsers();
+      void loadAdminLogs();
     } catch (error: any) {
       setAdminError(error.message || t('failed_to_delete_user', lang));
     } finally {
@@ -302,13 +391,18 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
 
               {adminUsers.map((appUser) => {
                 const isCurrentUser = appUser.id === currentUser?.id;
+                const summary = adminSummaryByUserId.get(appUser.id);
+                const isFrozen = appUser.isActive === false || summary?.isActive === false;
                 return (
                   <div key={appUser.id} className="rounded-lg border border-[#e6ddcf] bg-[#fbf8f1] p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate text-xs font-black text-estate-ink">{appUser.email}</p>
                         <p className="mt-1 text-[9px] font-black uppercase text-brand-600">
-                          {translateRole(appUser.role, lang)}{isCurrentUser ? ` · ${t('you', lang)}` : ''}
+                          {translateRole(appUser.role, lang)}{isCurrentUser ? ` · ${t('you', lang)}` : ''} ·{' '}
+                          <span className={isFrozen ? 'text-red-600' : 'text-emerald-700'}>
+                            {isFrozen ? t('frozen_user', lang) : t('active_user', lang)}
+                          </span>
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -323,6 +417,13 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                           <option value="ADMIN">{translateRole('ADMIN', lang)}</option>
                         </select>
                         <button
+                          onClick={() => handleStatusChange(appUser)}
+                          disabled={isCurrentUser || savingUserId === appUser.id}
+                          className="h-8 rounded-lg border border-[#d8ccba] bg-white px-2 text-[9px] font-black uppercase text-estate-ink disabled:opacity-30"
+                        >
+                          {isFrozen ? t('restore_user', lang) : t('freeze_user', lang)}
+                        </button>
+                        <button
                           onClick={() => handleDeleteUser(appUser)}
                           disabled={isCurrentUser || savingUserId === appUser.id}
                           aria-label={`${t('delete_user', lang)} ${appUser.email}`}
@@ -330,6 +431,43 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                         >
                           <Trash2 size={14} />
                         </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg border border-[#eee4d4] bg-white/70 p-2">
+                        <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-estate-muted">
+                          <Building2 size={11} />
+                          <span>{t('asset_count', lang)}</span>
+                        </div>
+                        <p className="mt-1 text-sm font-black text-estate-ink">{summary?.assetCount ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg border border-[#eee4d4] bg-white/70 p-2">
+                        <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-estate-muted">
+                          <FileText size={11} />
+                          <span>{t('document_count', lang)}</span>
+                        </div>
+                        <p className="mt-1 text-sm font-black text-estate-ink">{summary?.documentCount ?? 0}</p>
+                      </div>
+                      <div className="rounded-lg border border-[#eee4d4] bg-white/70 p-2">
+                        <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-estate-muted">
+                          <Clock size={11} />
+                          <span>{t('last_activity', lang)}</span>
+                        </div>
+                        <p className="mt-1 truncate text-[10px] font-bold text-estate-ink">
+                          {formatDate(summary?.lastActivityAt)}
+                        </p>
+                      </div>
+                      <div className="rounded-lg border border-[#eee4d4] bg-white/70 p-2">
+                        <div className="flex items-center gap-1.5 text-[9px] font-black uppercase text-estate-muted">
+                          <AlertTriangle size={11} />
+                          <span>{t('recent_errors', lang)}</span>
+                        </div>
+                        <p className={`mt-1 text-sm font-black ${(summary?.recentSystemErrorCount || 0) > 0 ? 'text-red-600' : 'text-emerald-700'}`}>
+                          {(summary?.recentSystemErrorCount || 0) > 0
+                            ? summary?.recentSystemErrorCount
+                            : t('no_recent_errors', lang)}
+                        </p>
                       </div>
                     </div>
 
@@ -353,6 +491,113 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                       >
                         {savingUserId === appUser.id ? <Loader2 size={14} className="animate-spin" /> : t('reset', lang)}
                       </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* Admin logs */}
+        {isAdmin && (
+          <section className="estate-panel p-6 rounded-lg">
+            <div className="flex items-start justify-between gap-3 mb-4">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-estate-navy">
+                  <Activity size={18} />
+                  <h3 className="font-black text-[10px] uppercase tracking-widest">{t('admin_logs', lang)}</h3>
+                </div>
+                <p className="mt-2 text-[10px] font-bold leading-relaxed text-estate-muted">
+                  {t('logs_privacy_note', lang)}
+                </p>
+              </div>
+              <button
+                onClick={loadAdminLogs}
+                disabled={adminLogsLoading}
+                aria-label={t('refresh_logs', lang)}
+                className="h-8 w-8 shrink-0 rounded-full border border-[#ded6c8] bg-[#fbf8f1] text-estate-navy grid place-items-center disabled:opacity-50"
+              >
+                {adminLogsLoading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
+              </button>
+            </div>
+
+            <div className="mb-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-[9px] font-black uppercase tracking-wider text-estate-muted">
+                  {t('log_type', lang)}
+                </span>
+                <select
+                  value={adminLogType}
+                  onChange={(event) => setAdminLogType(event.target.value as AdminLogType)}
+                  className="w-full rounded-lg border border-[#d8ccba] bg-white px-3 py-2 text-[11px] font-bold text-estate-ink"
+                >
+                  <option value="all">{t('all_logs', lang)}</option>
+                  <option value="audit">{t('activity_logs', lang)}</option>
+                  <option value="system">{t('system_errors', lang)}</option>
+                </select>
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-[9px] font-black uppercase tracking-wider text-estate-muted">
+                  {t('user_filter', lang)}
+                </span>
+                <select
+                  value={adminLogUserId}
+                  onChange={(event) => setAdminLogUserId(event.target.value)}
+                  className="w-full rounded-lg border border-[#d8ccba] bg-white px-3 py-2 text-[11px] font-bold text-estate-ink"
+                >
+                  <option value="">{t('all_users', lang)}</option>
+                  {adminUsers.map((appUser) => (
+                    <option key={appUser.id} value={appUser.id}>{appUser.email}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {adminLogsError && (
+              <p className="mb-3 rounded-lg border border-red-100 bg-red-50 px-3 py-2 text-[11px] font-bold text-red-700">
+                {adminLogsError}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              {adminLogs.length === 0 && !adminLogsLoading && (
+                <p className="text-[10px] text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-xl">
+                  {t('no_logs_found', lang)}
+                </p>
+              )}
+
+              {adminLogs.map((log) => {
+                const actor = log.userId ? adminUserById.get(log.userId) : null;
+                const target = log.targetUserId ? adminUserById.get(log.targetUserId) : null;
+                const userLabel = actor?.email || target?.email || t('unknown_user', lang);
+                const title = log.logType === 'audit'
+                  ? formatLogAction(log.action)
+                  : `${log.source || t('system_log', lang)}${log.statusCode ? ` · ${log.statusCode}` : ''}`;
+                return (
+                  <div key={`${log.logType}-${log.id}`} className="rounded-lg border border-[#e6ddcf] bg-[#fbf8f1] p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full px-2 py-1 text-[9px] font-black uppercase ${log.logType === 'audit' ? 'bg-[#eee4d4] text-estate-navy' : 'bg-red-50 text-red-700'}`}>
+                            {log.logType === 'audit' ? t('audit_log', lang) : t('system_log', lang)}
+                          </span>
+                          <span className="truncate text-[11px] font-black text-estate-ink">{title}</span>
+                        </div>
+                        <p className="mt-1 truncate text-[10px] font-bold text-estate-muted">{userLabel}</p>
+                        <p className="mt-2 text-[11px] font-semibold leading-relaxed text-estate-ink">{log.message}</p>
+                        {log.logType === 'system' && (log.method || log.route) && (
+                          <p className="mt-1 truncate text-[9px] font-bold uppercase tracking-wide text-estate-muted">
+                            {[log.method, log.route].filter(Boolean).join(' ')}
+                          </p>
+                        )}
+                      </div>
+                      <div className={`${rtl ? 'text-left' : 'text-right'} shrink-0`}>
+                        <p className="text-[9px] font-black uppercase text-estate-muted">{formatDate(log.createdAt)}</p>
+                        <p className={`mt-2 text-[9px] font-black uppercase ${log.status === 'success' || log.level !== 'error' ? 'text-emerald-700' : 'text-red-600'}`}>
+                          {log.status || log.level || t('status', lang)}
+                        </p>
+                      </div>
                     </div>
                   </div>
                 );

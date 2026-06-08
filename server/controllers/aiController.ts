@@ -3,6 +3,7 @@ import type { AuthRequest } from '../middleware/authMiddleware.js';
 import { claimAiInteraction, toQuotaResponse, type AiQuotaResult } from '../services/aiUsageService.js';
 import { isRateLimitAllowed } from '../services/rateLimiterService.js';
 import { generateText, generateTextStream } from '../services/aiService.js';
+import { createSystemLog } from '../services/adminLogService.js';
 
 type AiRequestBody = {
   prompt?: string;
@@ -25,12 +26,31 @@ export async function handleAiRequest(req: AuthRequest & Request, res: Response)
   const ip = req.ip || req.socket?.remoteAddress || 'unknown';
 
   if (!isRateLimitAllowed(ip)) {
+    void createSystemLog({
+      userId: req.userId,
+      level: 'warning',
+      source: 'ai',
+      method: req.method,
+      route: req.path,
+      statusCode: 429,
+      message: 'AI IP rate limit reached',
+      metadata: { reason: 'ip_rate_limit' },
+    });
     res.status(429).json({ error: 'Too many requests. Please try again in a minute.' });
     return;
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || !apiKey.trim()) {
+    void createSystemLog({
+      userId: req.userId,
+      source: 'ai',
+      method: req.method,
+      route: req.path,
+      statusCode: 503,
+      message: 'AI service is not configured',
+      metadata: { reason: 'missing_api_key' },
+    });
     res.status(503).json({ error: 'AI service not configured' });
     return;
   }
@@ -51,6 +71,16 @@ export async function handleAiRequest(req: AuthRequest & Request, res: Response)
     setQuotaHeaders(res, quota);
 
     if (!quota.allowed) {
+      void createSystemLog({
+        userId: req.userId,
+        level: 'warning',
+        source: 'ai',
+        method: req.method,
+        route: req.path,
+        statusCode: 429,
+        message: 'AI quota limit reached',
+        metadata: { usageKind: quota.usageKind },
+      });
       res.status(429).json({
         error: 'Daily AI interaction limit reached. Please try again tomorrow.',
         quota: toQuotaResponse(quota),
@@ -68,6 +98,15 @@ export async function handleAiRequest(req: AuthRequest & Request, res: Response)
           res.write(`data: ${JSON.stringify({ text })}\n\n`);
         }
       } catch (err) {
+        void createSystemLog({
+          userId: req.userId,
+          source: 'ai',
+          method: req.method,
+          route: req.path,
+          statusCode: 500,
+          message: getMessage(err),
+          metadata: { mode: 'stream' },
+        });
         res.write(`data: ${JSON.stringify({ error: getMessage(err) })}\n\n`);
       }
 
@@ -79,6 +118,15 @@ export async function handleAiRequest(req: AuthRequest & Request, res: Response)
     const out = await generateText(apiKey, { prompt, systemInstruction });
     res.json(out);
   } catch (err) {
+    void createSystemLog({
+      userId: req.userId,
+      source: 'ai',
+      method: req.method,
+      route: req.path,
+      statusCode: 500,
+      message: getMessage(err),
+      metadata: { mode: stream ? 'stream' : 'text' },
+    });
     res.status(500).json({ error: getMessage(err) });
   }
 }

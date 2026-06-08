@@ -1,5 +1,26 @@
 import type { NextFunction, Request, Response } from 'express';
 import { HttpError } from '../errors/HttpError.js';
+import { createSystemLog } from '../services/adminLogService.js';
+
+interface AuthRequest extends Request {
+  userId?: string;
+}
+
+function logSystemError(err: unknown, req: Request, statusCode: number) {
+  if (statusCode < 500) return;
+  const message = err instanceof Error ? err.message : 'Unhandled API error';
+  void createSystemLog({
+    userId: (req as AuthRequest).userId,
+    source: 'api',
+    method: req.method,
+    route: req.path,
+    statusCode,
+    message,
+    metadata: {
+      name: err instanceof Error ? err.name : typeof err,
+    },
+  });
+}
 
 // Centralized error-handling middleware
 export function errorHandler(
@@ -17,6 +38,7 @@ export function errorHandler(
   console.error(err);
 
   if (err instanceof HttpError) {
+    logSystemError(err, req, err.status);
     res.status(err.status).json({
       success: false,
       message: err.message,
@@ -25,6 +47,7 @@ export function errorHandler(
   }
 
   const status = 500;
+  logSystemError(err, req, status);
   const message =
     process.env.NODE_ENV === 'production'
       ? 'Internal server error'
@@ -35,4 +58,3 @@ export function errorHandler(
     message,
   });
 }
-

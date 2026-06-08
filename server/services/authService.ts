@@ -12,6 +12,7 @@ interface SafeUser {
   email: string;
   name?: string | null;
   role: UserRole;
+  isActive: boolean;
   createdAt?: Date;
 }
 
@@ -20,6 +21,7 @@ interface UserLike {
   email: string;
   name?: string | null;
   role?: UserRole | null;
+  isActive?: boolean | null;
   createdAt?: Date;
 }
 
@@ -54,6 +56,7 @@ function toSafeUser(user: UserLike): SafeUser {
     email: user.email,
     name: user.name,
     role: getEffectiveRole(user),
+    isActive: user.isActive !== false,
     ...(user.createdAt ? { createdAt: user.createdAt } : {}),
   };
 }
@@ -101,6 +104,7 @@ export async function verifyPassword(
 ): Promise<SafeUser> {
   const ok = await bcrypt.compare(password, user.passwordHash);
   if (!ok) throw new Error('INVALID_CREDENTIALS');
+  if (user.isActive === false) throw new Error('USER_DISABLED');
   const syncedUser = await persistEnvAdminRole(user);
   return toSafeUser(syncedUser ?? user);
 }
@@ -108,9 +112,10 @@ export async function verifyPassword(
 export async function findUserById(id: string): Promise<SafeUser | null> {
   const user = await prisma.user.findUnique({
     where: { id },
-    select: { id: true, email: true, name: true, role: true, createdAt: true },
+    select: { id: true, email: true, name: true, role: true, isActive: true, createdAt: true },
   });
   if (!user) return null;
+  if (user.isActive === false) return null;
   const syncedUser = await persistEnvAdminRole(user);
   return toSafeUser(syncedUser ?? user);
 }
@@ -118,7 +123,7 @@ export async function findUserById(id: string): Promise<SafeUser | null> {
 /** List all users (id, email, name, createdAt) - for dev/admin only */
 export async function listUsers(): Promise<SafeUser[]> {
   const users = await prisma.user.findMany({
-    select: { id: true, email: true, name: true, role: true, createdAt: true },
+    select: { id: true, email: true, name: true, role: true, isActive: true, createdAt: true },
     orderBy: { createdAt: 'desc' },
   });
   return users.map(toSafeUser);
@@ -171,4 +176,18 @@ export async function deleteUserById(id: string): Promise<void> {
     throw new Error('ENV_ADMIN_CANNOT_BE_DELETED');
   }
   await prisma.user.delete({ where: { id } });
+}
+
+export async function setUserActiveById(id: string, isActive: boolean): Promise<SafeUser> {
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing) throw new Error('USER_NOT_FOUND');
+  if (isAdminEmail(existing.email) && !isActive) {
+    throw new Error('ENV_ADMIN_CANNOT_BE_DISABLED');
+  }
+
+  const user = await prisma.user.update({
+    where: { id },
+    data: { isActive },
+  });
+  return toSafeUser(user);
 }

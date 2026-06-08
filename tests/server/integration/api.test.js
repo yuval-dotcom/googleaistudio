@@ -13,6 +13,7 @@ describe('API', () => {
       expect(res.body.endpoints.auth).toBeDefined();
       expect(res.body.endpoints.assets).toBeDefined();
       expect(res.body.endpoints.ai).toBeDefined();
+      expect(res.body.endpoints.admin).toBeDefined();
       expect(res.body.endpoints.health).toBeDefined();
     });
 
@@ -62,6 +63,16 @@ describe('API', () => {
 
     it('GET /api/transactions returns 401 without token', async () => {
       const res = await request(app).get('/api/transactions');
+      expect(res.status).toBe(401);
+    });
+
+    it('GET /api/admin/logs returns 401 without token', async () => {
+      const res = await request(app).get('/api/admin/logs');
+      expect(res.status).toBe(401);
+    });
+
+    it('GET /api/admin/users/summary returns 401 without token', async () => {
+      const res = await request(app).get('/api/admin/users/summary');
       expect(res.status).toBe(401);
     });
   });

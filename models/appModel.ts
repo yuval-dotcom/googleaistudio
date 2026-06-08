@@ -20,6 +20,7 @@ export interface AppUser {
   email?: string;
   name?: string | null;
   role?: UserRole;
+  isActive?: boolean;
   source: AuthSource;
 }
 
@@ -139,5 +140,6 @@ export const toAppUser = (nodeUser: NodeUser, source: AuthSource): AppUser => ({
   email: nodeUser.email,
   name: nodeUser.name,
   role: nodeUser.role,
+  isActive: nodeUser.isActive,
   source,
 });

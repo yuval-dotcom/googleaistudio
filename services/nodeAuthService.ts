@@ -25,6 +25,7 @@ export interface NodeUser {
   email: string;
   name?: string | null;
   role?: UserRole;
+  isActive?: boolean;
   createdAt?: string;
 }
 

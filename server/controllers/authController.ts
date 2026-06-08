@@ -3,6 +3,7 @@ import { createHash, timingSafeEqual } from 'crypto';
 import type { NextFunction, Request, Response } from 'express';
 import * as authService from '../services/authService.js';
 import * as authMiddleware from '../middleware/authMiddleware.js';
+import { createAuditLog } from '../services/adminLogService.js';
 
 interface AuthRequest extends Request {
   userId?: string;
@@ -14,6 +15,7 @@ type AuthBody = {
   name?: string | null;
   newPassword?: string;
   role?: string;
+  isActive?: boolean;
   adminSecret?: string;
 };
 
@@ -52,6 +54,15 @@ export async function register(req: Request, res: Response, _next?: NextFunction
       email: user.email,
       role: user.role,
     });
+    void createAuditLog({
+      actorUserId: user.id,
+      targetUserId: user.id,
+      action: 'register',
+      entityType: 'user',
+      entityId: user.id,
+      message: 'User registered',
+      metadata: { role: user.role },
+    });
     res.status(201).json({ user, token });
   } catch (err) {
     const message = getMessage(err);
@@ -81,11 +92,24 @@ export async function login(req: Request, res: Response, _next?: NextFunction) {
       email: user.email,
       role: user.role,
     });
+    void createAuditLog({
+      actorUserId: user.id,
+      targetUserId: user.id,
+      action: 'login',
+      entityType: 'user',
+      entityId: user.id,
+      message: 'User logged in',
+      metadata: { role: user.role },
+    });
     res.json({ user, token });
   } catch (err) {
     const message = getMessage(err);
     if (message === 'INVALID_CREDENTIALS') {
       res.status(401).json({ error: 'Invalid email or password' });
+      return;
+    }
+    if (message === 'USER_DISABLED') {
+      res.status(403).json({ error: 'This user is disabled' });
       return;
     }
     res.status(500).json({ error: message });
@@ -114,7 +138,7 @@ export async function listUsers(_req: AuthRequest, res: Response, _next?: NextFu
   }
 }
 
-export async function resetUserPassword(req: Request, res: Response, _next?: NextFunction) {
+export async function resetUserPassword(req: AuthRequest, res: Response, _next?: NextFunction) {
   try {
     const { newPassword } = getBody(req);
     if (!newPassword) {
@@ -127,6 +151,14 @@ export async function resetUserPassword(req: Request, res: Response, _next?: Nex
     }
 
     await authService.resetPasswordById(req.params.id, newPassword);
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.params.id,
+      action: 'password_reset',
+      entityType: 'user',
+      entityId: req.params.id,
+      message: 'Admin reset user password',
+    });
     res.json({ ok: true });
   } catch (err) {
     const message = getMessage(err);
@@ -151,6 +183,15 @@ export async function updateUserRole(req: AuthRequest, res: Response, _next?: Ne
     }
 
     const user = await authService.updateUserRole(req.params.id, role as UserRole);
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.params.id,
+      action: 'role_change',
+      entityType: 'user',
+      entityId: req.params.id,
+      message: 'Admin changed user role',
+      metadata: { role: user.role },
+    });
     res.json(user);
   } catch (err) {
     const message = getMessage(err);
@@ -170,6 +211,43 @@ export async function updateUserRole(req: AuthRequest, res: Response, _next?: Ne
   }
 }
 
+export async function updateUserStatus(req: AuthRequest, res: Response, _next?: NextFunction) {
+  try {
+    const { isActive } = getBody(req);
+    if (typeof isActive !== 'boolean') {
+      res.status(400).json({ error: 'isActive boolean is required' });
+      return;
+    }
+    if (req.params.id === req.userId && !isActive) {
+      res.status(400).json({ error: 'You cannot disable your own user' });
+      return;
+    }
+
+    const user = await authService.setUserActiveById(req.params.id, isActive);
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.params.id,
+      action: isActive ? 'restore_user' : 'freeze_user',
+      entityType: 'user',
+      entityId: req.params.id,
+      message: isActive ? 'Admin restored user access' : 'Admin disabled user access',
+      metadata: { isActive: user.isActive },
+    });
+    res.json(user);
+  } catch (err) {
+    const message = getMessage(err);
+    if (message === 'USER_NOT_FOUND') {
+      res.status(404).json({ error: 'User not found' });
+      return;
+    }
+    if (message === 'ENV_ADMIN_CANNOT_BE_DISABLED') {
+      res.status(400).json({ error: 'This user is configured as admin in ADMIN_EMAILS' });
+      return;
+    }
+    res.status(500).json({ error: message });
+  }
+}
+
 export async function deleteUser(req: AuthRequest, res: Response, _next?: NextFunction) {
   try {
     if (req.params.id === req.userId) {
@@ -178,6 +256,14 @@ export async function deleteUser(req: AuthRequest, res: Response, _next?: NextFu
     }
 
     await authService.deleteUserById(req.params.id);
+    void createAuditLog({
+      actorUserId: req.userId,
+      targetUserId: req.params.id,
+      action: 'delete_user',
+      entityType: 'user',
+      entityId: req.params.id,
+      message: 'Admin deleted user',
+    });
     res.status(204).send();
   } catch (err) {
     const message = getMessage(err);
@@ -219,6 +305,12 @@ export async function adminResetPassword(req: Request, res: Response, _next?: Ne
     }
 
     await authService.resetPasswordByEmail(email, newPassword);
+    void createAuditLog({
+      action: 'admin_secret_password_reset',
+      entityType: 'user',
+      status: 'success',
+      message: 'Admin secret password reset executed',
+    });
     res.json({ ok: true });
   } catch (err) {
     const message = getMessage(err);

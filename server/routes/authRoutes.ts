@@ -12,6 +12,7 @@ router.get('/me', requireAuth, authController.me);
 router.get('/users', requireAuth, requireAdmin, authController.listUsers);
 router.patch('/users/:id/password', requireAuth, requireAdmin, authController.resetUserPassword);
 router.patch('/users/:id/role', requireAuth, requireAdmin, authController.updateUserRole);
+router.patch('/users/:id/status', requireAuth, requireAdmin, authController.updateUserStatus);
 router.delete('/users/:id', requireAuth, requireAdmin, authController.deleteUser);
 
 export default router;

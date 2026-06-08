@@ -48,12 +48,51 @@ model User {
   passwordHash String
   name         String?
   role         UserRole @default(PARTNER)
+  isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   assets       Asset[]
   aiUsages     AiUsage[]
   potentialDeals PotentialDeal[]
   dealReports  DealReport[]
+}
+
+model AuditLog {
+  id            String   @id @default(uuid())
+  actorUserId   String?
+  targetUserId  String?
+  action        String
+  entityType    String
+  entityId      String?
+  assetId       String?
+  status        String   @default("success")
+  message       String
+  metadata      Json?
+  createdAt     DateTime @default(now())
+
+  @@index([actorUserId, createdAt])
+  @@index([targetUserId, createdAt])
+  @@index([assetId, createdAt])
+  @@index([action, createdAt])
+  @@index([createdAt])
+}
+
+model SystemLog {
+  id          String   @id @default(uuid())
+  userId      String?
+  level       String   @default("error")
+  source      String
+  method      String?
+  route       String?
+  statusCode  Int?
+  message     String
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([level, createdAt])
+  @@index([source, createdAt])
+  @@index([createdAt])
 }
 
 model AiUsage {

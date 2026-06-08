@@ -1,9 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   deleteAdminUser,
+  listAdminLogs,
+  listAdminUserSummaries,
   listAdminUsers,
   resetAdminUserPassword,
   updateAdminUserRole,
+  updateAdminUserStatus,
 } from '../../../services/adminUserService';
 import { setToken } from '../../../services/nodeAuthService';
 
@@ -71,6 +74,70 @@ describe('adminUserService', () => {
     const user = await updateAdminUserRole('u1', 'PARTNER');
 
     expect(user.role).toBe('PARTNER');
+  });
+
+  it('updates a user active status', async () => {
+    setToken('jwt');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ id: 'u1', email: 'a@b.com', role: 'PARTNER', isActive: false }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const user = await updateAdminUserStatus('u1', false);
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/auth/users/u1/status', expect.objectContaining({
+      method: 'PATCH',
+      body: JSON.stringify({ isActive: false }),
+    }));
+    expect(user.isActive).toBe(false);
+  });
+
+  it('loads privacy-safe user summaries', async () => {
+    setToken('jwt');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{
+        id: 'u1',
+        email: 'a@b.com',
+        role: 'ADMIN',
+        isActive: true,
+        assetCount: 2,
+        documentCount: 1,
+        lastActivityAt: null,
+        recentSystemErrorCount: 0,
+      }],
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const summaries = await listAdminUserSummaries();
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/users/summary', {
+      headers: {
+        Authorization: 'Bearer jwt',
+        'Content-Type': 'application/json',
+      },
+    });
+    expect(summaries[0].assetCount).toBe(2);
+  });
+
+  it('loads admin logs with filters', async () => {
+    setToken('jwt');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ items: [], nextCursor: null }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const logs = await listAdminLogs({ type: 'system', userId: 'u1', limit: 10 });
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/admin/logs?type=system&limit=10&userId=u1', {
+      headers: {
+        Authorization: 'Bearer jwt',
+        'Content-Type': 'application/json',
+      },
+    });
+    expect(logs.items).toEqual([]);
   });
 
   it('deletes a user', async () => {

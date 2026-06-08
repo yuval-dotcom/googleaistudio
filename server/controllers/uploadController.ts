@@ -10,6 +10,7 @@ import {
   isDurableUploadConfigured,
   uploadToDurableStorage,
 } from '../services/durableUploadService.js';
+import { createAuditLog, createSystemLog } from '../services/adminLogService.js';
 
 type MulterModule = typeof import('multer');
 
@@ -149,6 +150,16 @@ function getUploadType(fileName: string) {
   return IMAGE_EXT.has(path.extname(fileName).toLowerCase()) ? 'image' : 'pdf';
 }
 
+function logUploadSystemError(userId: string | undefined, message: string, operation: string, statusCode: number) {
+  void createSystemLog({
+    userId,
+    source: 'upload',
+    statusCode,
+    message,
+    metadata: { operation },
+  });
+}
+
 export async function handleUpload(req: AuthRequest, res: Response) {
   if (!req.file) {
     res.status(400).json({ error: 'No file uploaded' });
@@ -160,6 +171,7 @@ export async function handleUpload(req: AuthRequest, res: Response) {
   if (process.env.VERCEL) {
     if (!isDurableUploadConfigured()) {
       await cleanupTempFile(req.file.path);
+      logUploadSystemError(req.userId, 'Upload storage is not configured', 'upload', 503);
       res.status(503).json({
         error: 'Upload storage not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET.',
       });
@@ -182,6 +194,15 @@ export async function handleUpload(req: AuthRequest, res: Response) {
       });
       await cleanupTempFile(req.file.path);
       const signedUrl = await createSignedDurableUrl({ objectPath: uploaded.path });
+      void createAuditLog({
+        actorUserId: req.userId,
+        targetUserId: req.userId,
+        action: 'upload_document',
+        entityType: 'document',
+        entityId: path.basename(req.file.filename),
+        message: 'Document uploaded',
+        metadata: { type, storage: 'durable' },
+      });
       res.json({
         url: signedUrl,
         id: path.basename(req.file.filename),
@@ -194,12 +215,22 @@ export async function handleUpload(req: AuthRequest, res: Response) {
     } catch (error) {
       await cleanupTempFile(req.file.path);
       console.error('Durable upload failed', error);
+      logUploadSystemError(req.userId, 'Durable upload failed', 'upload', 502);
       res.status(502).json({ error: 'Upload failed' });
       return;
     }
   }
 
   const url = `/uploads/${path.basename(req.file.filename)}`;
+  void createAuditLog({
+    actorUserId: req.userId,
+    targetUserId: req.userId,
+    action: 'upload_document',
+    entityType: 'document',
+    entityId: req.file.filename,
+    message: 'Document uploaded',
+    metadata: { type, storage: 'local' },
+  });
   res.json({
     url,
     id: req.file.filename,
@@ -219,6 +250,7 @@ export async function handleSignedUploadUrl(req: AuthRequest, res: Response) {
 
   if (process.env.VERCEL) {
     if (!isDurableUploadConfigured()) {
+      logUploadSystemError(req.userId, 'Upload storage is not configured', 'sign', 503);
       res.status(503).json({
         error: 'Upload storage not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET.',
       });
@@ -231,6 +263,7 @@ export async function handleSignedUploadUrl(req: AuthRequest, res: Response) {
       return;
     } catch (error) {
       console.error('Failed to sign durable upload URL', error);
+      logUploadSystemError(req.userId, 'Failed to create signed document link', 'sign', 502);
       res.status(502).json({ error: 'Failed to create document link' });
       return;
     }
@@ -248,6 +281,7 @@ export async function handleDeleteUpload(req: AuthRequest, res: Response) {
 
   if (process.env.VERCEL) {
     if (!isDurableUploadConfigured()) {
+      logUploadSystemError(req.userId, 'Upload storage is not configured', 'delete', 503);
       res.status(503).json({
         error: 'Upload storage not configured. Set SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_STORAGE_BUCKET.',
       });
@@ -256,15 +290,34 @@ export async function handleDeleteUpload(req: AuthRequest, res: Response) {
 
     try {
       await deleteFromDurableStorage({ objectPath });
+      void createAuditLog({
+        actorUserId: req.userId,
+        targetUserId: req.userId,
+        action: 'delete_document',
+        entityType: 'document',
+        entityId: path.basename(objectPath),
+        message: 'Document deleted',
+        metadata: { storage: 'durable' },
+      });
       res.json({ ok: true });
       return;
     } catch (error) {
       console.error('Failed to delete durable upload', error);
+      logUploadSystemError(req.userId, 'Failed to delete durable upload', 'delete', 502);
       res.status(502).json({ error: 'Failed to delete document' });
       return;
     }
   }
 
   await cleanupTempFile(path.join(UPLOAD_DIR, path.basename(objectPath)));
+  void createAuditLog({
+    actorUserId: req.userId,
+    targetUserId: req.userId,
+    action: 'delete_document',
+    entityType: 'document',
+    entityId: path.basename(objectPath),
+    message: 'Document deleted',
+    metadata: { storage: 'local' },
+  });
   res.json({ ok: true });
 }

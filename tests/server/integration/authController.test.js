@@ -9,14 +9,19 @@ vi.mock('../../../server/services/authService.js', () => ({
   listUsers: vi.fn(),
   resetPasswordById: vi.fn(),
   updateUserRole: vi.fn(),
+  setUserActiveById: vi.fn(),
   deleteUserById: vi.fn(),
 }));
 vi.mock('../../../server/middleware/authMiddleware.js', () => ({
   createToken: vi.fn(() => Promise.resolve('fake-jwt')),
 }));
+vi.mock('../../../server/services/adminLogService.js', () => ({
+  createAuditLog: vi.fn(),
+}));
 
 import * as authService from '../../../server/services/authService.js';
 import * as authMiddleware from '../../../server/middleware/authMiddleware.js';
+import { createAuditLog } from '../../../server/services/adminLogService.js';
 
 function mockRes() {
   return {
@@ -95,6 +100,18 @@ describe('authController', () => {
       expect(res.json).toHaveBeenCalledWith({ error: 'Invalid email or password' });
     });
 
+    it('returns 403 when user is disabled', async () => {
+      authService.findUserByEmail.mockResolvedValue({ id: '1', passwordHash: 'x' });
+      authService.verifyPassword.mockRejectedValue(new Error('USER_DISABLED'));
+      const req = { body: { email: 'a@b.com', password: '123456' } };
+      const res = mockRes();
+
+      await authController.login(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(403);
+      expect(res.json).toHaveBeenCalledWith({ error: 'This user is disabled' });
+    });
+
     it('returns user and token on success', async () => {
       authService.findUserByEmail.mockResolvedValue({ id: '1', passwordHash: 'x' });
       authService.verifyPassword.mockResolvedValue({ id: '1', email: 'a@b.com', name: 'A', role: 'ADMIN' });
@@ -144,6 +161,10 @@ describe('authController', () => {
       await authController.resetUserPassword(req, res);
       expect(authService.resetPasswordById).toHaveBeenCalledWith('u1', '123456');
       expect(res.json).toHaveBeenCalledWith({ ok: true });
+      expect(createAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        action: 'password_reset',
+        targetUserId: 'u1',
+      }));
     });
 
     it('prevents self-demotion', async () => {
@@ -161,6 +182,37 @@ describe('authController', () => {
       expect(authService.deleteUserById).toHaveBeenCalledWith('u2');
       expect(res.status).toHaveBeenCalledWith(204);
       expect(res.send).toHaveBeenCalled();
+    });
+
+    it('disables another user and writes audit log', async () => {
+      authService.setUserActiveById.mockResolvedValue({
+        id: 'u2',
+        email: 'other@example.com',
+        role: 'PARTNER',
+        isActive: false,
+      });
+      const req = { params: { id: 'u2' }, userId: 'u1', body: { isActive: false } };
+      const res = mockRes();
+
+      await authController.updateUserStatus(req, res);
+
+      expect(authService.setUserActiveById).toHaveBeenCalledWith('u2', false);
+      expect(createAuditLog).toHaveBeenCalledWith(expect.objectContaining({
+        actorUserId: 'u1',
+        targetUserId: 'u2',
+        action: 'freeze_user',
+      }));
+      expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ isActive: false }));
+    });
+
+    it('prevents disabling the current user', async () => {
+      const req = { params: { id: 'u1' }, userId: 'u1', body: { isActive: false } };
+      const res = mockRes();
+
+      await authController.updateUserStatus(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(authService.setUserActiveById).not.toHaveBeenCalled();
     });
 
     it('returns 400 when deleting a configured environment admin', async () => {

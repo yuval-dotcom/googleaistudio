@@ -1,5 +1,11 @@
 import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('../../../server/services/authService.js', () => ({
+  findUserById: vi.fn(),
+}));
+
 import { createToken, verifyToken, requireAuth } from '../../../server/middleware/authMiddleware.js';
+import { findUserById } from '../../../server/services/authService.js';
 
 const originalEnv = {
   JWT_SECRET: process.env.JWT_SECRET,
@@ -8,6 +14,16 @@ const originalEnv = {
 };
 
 describe('authMiddleware', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    findUserById.mockResolvedValue({
+      id: 'u2',
+      email: 'u@x.com',
+      role: 'PARTNER',
+      isActive: true,
+    });
+  });
+
   afterEach(() => {
     if (originalEnv.JWT_SECRET === undefined) delete process.env.JWT_SECRET;
     else process.env.JWT_SECRET = originalEnv.JWT_SECRET;
@@ -84,8 +100,24 @@ describe('authMiddleware', () => {
       requireAuth(req, res, next);
       await new Promise((r) => setTimeout(r, 5));
       expect(next).toHaveBeenCalled();
+      expect(findUserById).toHaveBeenCalledWith('u2');
       expect(req.userId).toBe('u2');
       expect(req.userEmail).toBe('u@x.com');
+    });
+
+    it('returns 401 when token user is disabled or missing', async () => {
+      findUserById.mockResolvedValue(null);
+      const token = await createToken({ userId: 'u2', email: 'u@x.com' });
+      const req = { headers: { authorization: `Bearer ${token}` } };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+      const next = vi.fn();
+
+      requireAuth(req, res, next);
+      await new Promise((r) => setTimeout(r, 5));
+
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith({ error: 'User not found or disabled' });
+      expect(next).not.toHaveBeenCalled();
     });
 
     it('returns 401 when token is invalid', async () => {

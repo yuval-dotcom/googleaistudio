@@ -4,6 +4,7 @@ import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { requireAdmin, requireAuth } from './middleware/authMiddleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import adminRoutes from './routes/adminRoutes.js';
 import aiRouter from './routes/aiRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import assetRoutes from './routes/assetRoutes.js';
@@ -57,11 +58,18 @@ app.get('/api', (req, res) => {
         'GET /api/auth/users': 'List users (admin only)',
         'PATCH /api/auth/users/:id/password': 'Reset a user password (admin only)',
         'PATCH /api/auth/users/:id/role': 'Update user role ADMIN/PARTNER (admin only)',
+        'PATCH /api/auth/users/:id/status': 'Enable/disable a user login (admin only)',
         'DELETE /api/auth/users/:id': 'Delete user (admin only)',
       },
       health: {
         'GET /api/health': 'Public production readiness summary',
         'GET /api/health/details': 'Detailed production readiness checks (admin only)',
+      },
+      admin: {
+        'GET /api/admin/users/summary':
+          'Admin-only privacy-safe user summaries (counts, last activity, recent errors)',
+        'GET /api/admin/logs':
+          'Admin-only audit/system logs (query: type=audit|system|all, userId?, limit?, cursor?)',
       },
       ai: {
         'POST /api/ai':
@@ -179,6 +187,7 @@ app.get('/api/health', (_req, res) => {
 });
 
 // API routes (before static so /api/* is handled here)
+app.use('/api/admin', requireAuth, requireAdmin, adminRoutes);
 app.use('/api/ai', requireAuth, aiRouter);
 app.use('/api/auth', authRoutes);
 app.use('/api/assets', requireAuth, assetRoutes);

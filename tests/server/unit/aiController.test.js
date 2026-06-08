@@ -22,6 +22,10 @@ vi.mock('../../../server/services/aiService.js', () => ({
   generateTextStream: vi.fn(),
 }));
 
+vi.mock('../../../server/services/adminLogService.js', () => ({
+  createSystemLog: vi.fn(),
+}));
+
 import { isRateLimitAllowed } from '../../../server/services/rateLimiterService.js';
 import { claimAiInteraction } from '../../../server/services/aiUsageService.js';
 import { generateText, generateTextStream } from '../../../server/services/aiService.js';
