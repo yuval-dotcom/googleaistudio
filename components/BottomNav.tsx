@@ -13,10 +13,10 @@ interface BottomNavProps {
 export const BottomNav: React.FC<BottomNavProps> = ({ view, setView, lang }) => {
   const navLabel = (v: ViewState) => {
     const labels: Partial<Record<ViewState, string>> = {
-      [ViewState.HOME]: lang === 'he' ? 'בית' : 'Home',
-      [ViewState.PORTFOLIO]: lang === 'he' ? 'נכסים' : 'Assets',
+      [ViewState.HOME]: t('home', lang),
+      [ViewState.PORTFOLIO]: t('assets', lang),
       [ViewState.CHAT]: lang === 'he' ? 'AI' : 'AI',
-      [ViewState.TAX_REPORT]: lang === 'he' ? 'מס' : 'Tax',
+      [ViewState.TAX_REPORT]: t('tax_short', lang),
     };
     return labels[v] || t('dashboard', lang);
   };
@@ -43,7 +43,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ view, setView, lang }) => 
           <button 
             onClick={() => setView(ViewState.QUICK_ADD)}
             className="w-16 h-16 bg-estate-navy rounded-full shadow-2xl shadow-estate-navy/30 border border-brand-100/50 flex items-center justify-center text-[#fbf3df] active:scale-95 transition-transform hover:bg-brand-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand-200"
-            aria-label={lang === 'he' ? 'הוספה מהירה' : 'Quick add'}
+            aria-label={t('quick_add', lang)}
           >
             <Plus size={32} strokeWidth={3} />
           </button>

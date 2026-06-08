@@ -5,8 +5,9 @@ import 'leaflet/dist/leaflet.css';
 import markerIconUrl from 'leaflet/dist/images/marker-icon.png';
 import markerIconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png';
-import type { Property } from '../types';
+import type { Language, Property } from '../types';
 import { getToken } from '../services/nodeAuthService';
+import { t, translateCountry } from '../services/translationService';
 
 type GeocodedPoint = {
   propertyId: string;
@@ -101,9 +102,10 @@ const MapRecenter: React.FC<{ center: [number, number]; points: GeocodedPoint[] 
 interface AssetsMapProps {
   properties: Property[];
   onSelectProperty: (property: Property) => void;
+  lang: Language;
 }
 
-export const AssetsMap: React.FC<AssetsMapProps> = ({ properties, onSelectProperty }) => {
+export const AssetsMap: React.FC<AssetsMapProps> = ({ properties, onSelectProperty, lang }) => {
   const [points, setPoints] = useState<GeocodedPoint[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [failedCount, setFailedCount] = useState(0);
@@ -151,10 +153,10 @@ export const AssetsMap: React.FC<AssetsMapProps> = ({ properties, onSelectProper
   return (
     <div className="estate-panel rounded-lg p-3 mb-4">
       <div className="mb-2">
-        <h3 className="text-sm font-bold text-gray-900">Assets Map</h3>
+        <h3 className="text-sm font-bold text-gray-900">{t('assets_map', lang)}</h3>
         <p className="text-[11px] text-gray-500">
-          {isLoading ? 'Geocoding asset addresses...' : `${points.length} assets placed on map`}
-          {failedCount > 0 ? ` • ${failedCount} addresses not found` : ''}
+          {isLoading ? t('geocoding_asset_addresses', lang) : `${points.length} ${t('assets_placed_on_map', lang)}`}
+          {failedCount > 0 ? ` • ${failedCount} ${t('addresses_not_found', lang)}` : ''}
         </p>
       </div>
 
@@ -173,13 +175,13 @@ export const AssetsMap: React.FC<AssetsMapProps> = ({ properties, onSelectProper
                 <Popup>
                   <div className="space-y-1">
                     <div className="font-bold text-xs">{property.address}</div>
-                    <div className="text-[11px] text-gray-600">{property.country}</div>
+                    <div className="text-[11px] text-gray-600">{translateCountry(property.country, lang)}</div>
                     <button
                       className="text-[11px] font-bold text-estate-navy underline"
                       onClick={() => onSelectProperty(property)}
                       type="button"
                     >
-                      Open asset
+                      {t('open_asset', lang)}
                     </button>
                   </div>
                 </Popup>

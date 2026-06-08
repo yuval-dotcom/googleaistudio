@@ -2,7 +2,7 @@ import React, { Suspense, lazy } from 'react';
 import { Database, Loader2, RefreshCcw } from 'lucide-react';
 import { BottomNav } from '../components/BottomNav';
 import type { AppViewModel } from '../models/appModel';
-import { getDir } from '../services/translationService';
+import { getDir, t } from '../services/translationService';
 import { ViewState } from '../types';
 import { Login } from './Login';
 
@@ -35,7 +35,7 @@ export const AppView: React.FC<AppViewProps> = ({ viewModel }) => {
           {viewModel.loading ? (
             <AppLoading />
           ) : (
-            <Suspense fallback={<RouteLoading />}>{renderRoute(viewModel)}</Suspense>
+            <Suspense fallback={<RouteLoading lang={viewModel.lang} />}>{renderRoute(viewModel)}</Suspense>
           )}
         </main>
         {viewModel.showBottomNav && (
@@ -53,20 +53,27 @@ const AppLoading = () => (
   </div>
 );
 
-const RouteLoading = () => (
+const RouteLoading = ({ lang }: { lang: AppViewModel['lang'] }) => (
   <div className="min-h-full flex flex-col items-center justify-center estate-surface text-estate-ink">
     <Loader2 className="animate-spin mb-3 text-estate-navy" size={28} />
-    <p className="text-[10px] font-black uppercase text-brand-600">Loading view</p>
+    <p className="text-[10px] font-black uppercase text-brand-600">{t('loading_view', lang)}</p>
   </div>
 );
 
 function renderLogin(viewModel: AppViewModel) {
-  return <Login onDemoLogin={viewModel.onDemoLogin} onNodeLogin={viewModel.onNodeLogin} />;
+  return (
+    <Login
+      onDemoLogin={viewModel.onDemoLogin}
+      onNodeLogin={viewModel.onNodeLogin}
+      lang={viewModel.lang}
+      setLang={viewModel.setLang}
+    />
+  );
 }
 
 function renderRoute(viewModel: AppViewModel) {
   if (viewModel.dbError === 'MISSING_TABLES') {
-    return <DatabaseSetupError onRetry={viewModel.onRefreshData} />;
+    return <DatabaseSetupError lang={viewModel.lang} onRetry={viewModel.onRefreshData} />;
   }
 
   if (!viewModel.user && !viewModel.isDemo) {
@@ -186,19 +193,18 @@ function renderRoute(viewModel: AppViewModel) {
   }
 }
 
-const DatabaseSetupError = ({ onRetry }: { onRetry: () => void }) => (
+const DatabaseSetupError = ({ lang, onRetry }: { lang: AppViewModel['lang']; onRetry: () => void }) => (
   <div className="h-full flex flex-col items-center justify-center p-6 text-center estate-surface">
     <Database size={48} className="text-brand-500 mb-4" />
-    <h2 className="text-xl font-bold mb-2 text-estate-ink">Setup Required</h2>
+    <h2 className="text-xl font-bold mb-2 text-estate-ink">{t('setup_required', lang)}</h2>
     <p className="text-xs text-estate-muted mb-4">
-      The database schema may be missing. Run{' '}
-      <code className="bg-brand-50 px-1 rounded">npx prisma migrate deploy</code> on the server, then retry.
+      {t('database_setup_help', lang)}
     </p>
     <button
       onClick={onRetry}
       className="bg-estate-navy text-[#fbf3df] px-8 py-3 rounded-full font-bold shadow-lg shadow-estate-navy/20 flex items-center gap-2"
     >
-      <RefreshCcw size={18} /> Retry Connection
+      <RefreshCcw size={18} /> {t('retry_connection', lang)}
     </button>
   </div>
 );

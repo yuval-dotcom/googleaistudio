@@ -3,7 +3,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Property, Language, Transaction, PropertyDocument, PropertyUnit } from '../types';
 import { currencyService } from '../services/currencyService';
 import { ArrowLeft, ArrowUpRight, ArrowDownRight, FileText, Loader2, ExternalLink, Trash2, X, Upload, Pencil, AlertCircle, Layers, User, CreditCard, History, Users, Plus } from 'lucide-react';
-import { t } from '../services/translationService';
+import { t, translateCategory, translateCountry, translatePropertyType } from '../services/translationService';
 import { Card } from '../components/Card';
 
 interface PropertyDetailProps {
@@ -18,6 +18,8 @@ interface PropertyDetailProps {
 type Tab = 'overview' | 'financials' | 'partners' | 'docs' | 'transactions';
 
 export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack, lang, onEdit, onUpdate, service }) => {
+  const rtl = lang === 'he';
+  const dateLocale = lang === 'he' ? 'he-IL' : 'en-US';
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [isUploading, setIsUploading] = useState(false);
   const [localProperty, setLocalProperty] = useState<Property>(property);
@@ -110,7 +112,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
       setLocalProperty(updatedProperty);
       if (onUpdate) onUpdate(updatedProperty);
     } catch (err: any) {
-      setDocError(err.message || "Upload failed. Check server upload configuration.");
+      setDocError(err.message || t('failed_to_save', lang));
     } finally {
       setIsUploading(false);
     }
@@ -144,10 +146,10 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
           <div className="space-y-4 animate-fade-in">
             <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold text-gray-800">{localProperty.units && localProperty.units.length > 0 ? 'Sub-Units & Tenants' : 'Lease Info'}</h3>
-                <div className="text-right">
+                <h3 className="font-bold text-gray-800">{localProperty.units && localProperty.units.length > 0 ? t('units_tenants', lang) : t('lease_info', lang)}</h3>
+                <div className="text-end">
                    <p className="font-bold text-brand-600 leading-none">{currencyService.format(totalMonthlyRent, localProperty.currency)}</p>
-                   <p className="text-[9px] text-gray-400 uppercase font-black">Total Rent</p>
+                   <p className="text-[9px] text-gray-400 uppercase font-black">{t('total_rent', lang)}</p>
                 </div>
               </div>
 
@@ -160,7 +162,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                       await refreshProperty();
                       setAddUnitOpen(false);
                     } catch (e: any) {
-                      setSaveError(e.message || 'Failed');
+                      setSaveError(e.message || t('failed', lang));
                     } finally {
                       setSaving(false);
                     }
@@ -169,6 +171,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                   saving={saving}
                   error={saveError}
                   currency={localProperty.currency}
+                  lang={lang}
                 />
               )}
               {localProperty.units && localProperty.units.length > 0 ? (
@@ -182,13 +185,13 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                           <div>
                              <p className="text-xs font-bold text-gray-900">{unit.name}</p>
                              <div className="flex items-center gap-1 text-[10px] text-gray-500">
-                                <User size={10} /> {unit.lease?.tenantName || 'Vacant'}
+                                <User size={10} /> {unit.lease?.tenantName || t('vacant', lang)}
                              </div>
                           </div>
                        </div>
-                       <div className="text-right">
+                       <div className="text-end">
                           <p className="text-xs font-bold text-gray-800">{currencyService.format(unit.lease?.monthlyRent || 0, localProperty.currency)}</p>
-                          <p className="text-[9px] text-gray-400">{unit.lease ? new Date(unit.lease.expirationDate).toLocaleDateString() : '-'}</p>
+                          <p className="text-[9px] text-gray-400">{unit.lease ? new Date(unit.lease.expirationDate).toLocaleDateString(dateLocale) : '-'}</p>
                        </div>
                     </div>
                   ))}
@@ -197,31 +200,31 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                 <div className="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
                    <div>
                      <p className="text-sm font-semibold">{localProperty.lease.tenantName}</p>
-                     <p className="text-xs text-gray-500">Expires: {new Date(localProperty.lease.expirationDate).toLocaleDateString()}</p>
+                     <p className="text-xs text-gray-500">{t('expires', lang)}: {new Date(localProperty.lease.expirationDate).toLocaleDateString(dateLocale)}</p>
                    </div>
-                   <div className="text-right">
+                   <div className="text-end">
                      <p className="text-sm font-bold text-gray-800">{currencyService.format(localProperty.lease.monthlyRent, localProperty.currency)}</p>
-                     <p className="text-[10px] text-gray-400">Monthly</p>
+                     <p className="text-[10px] text-gray-400">{t('monthly', lang)}</p>
                    </div>
                 </div>
               ) : !addUnitOpen && (
-                <p className="text-gray-400 text-sm italic">No lease active</p>
+                <p className="text-gray-400 text-sm italic">{t('no_lease_active', lang)}</p>
               )}
               {!addUnitOpen && typeof service.addUnit === 'function' && (
                 <button
                   onClick={() => setAddUnitOpen(true)}
                   className="w-full mt-3 py-2.5 border-2 border-dashed border-gray-200 rounded-xl text-gray-500 text-sm font-bold flex items-center justify-center gap-2 hover:border-brand-300 hover:text-brand-600 transition-colors"
                 >
-                  <Plus size={16} /> Add Unit
+                  <Plus size={16} /> {t('add_unit', lang)}
                 </button>
               )}
             </div>
 
             <Card className="p-4">
               <h3 className="font-bold text-gray-800 mb-2">{t('address', lang)}</h3>
-              <p className="text-gray-600 text-sm">{localProperty.address}, {localProperty.country}</p>
+              <p className="text-gray-600 text-sm">{localProperty.address}, {translateCountry(localProperty.country, lang)}</p>
               <div className="mt-2 inline-block px-2 py-1 bg-gray-100 rounded text-[10px] font-bold text-gray-500 uppercase tracking-wide">
-                {localProperty.type}
+                {translatePropertyType(localProperty.type, lang)}
               </div>
             </Card>
           </div>
@@ -239,7 +242,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                     await refreshProperty();
                     setAddLoanOpen(false);
                   } catch (e: any) {
-                    setSaveError(e.message || 'Failed');
+                    setSaveError(e.message || t('failed', lang));
                   } finally {
                     setSaving(false);
                   }
@@ -248,10 +251,11 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                 saving={saving}
                 error={saveError}
                 currency={localProperty.currency}
+                lang={lang}
               />
             )}
             <Card className="!bg-estate-navy !text-[#fbf3df] !border-estate-navy">
-              <p className="text-[10px] font-black uppercase opacity-70 mb-1">Estimated ROI (Cap Rate)</p>
+              <p className="text-[10px] font-black uppercase opacity-70 mb-1">{t('estimated_cap_rate', lang)}</p>
               <div className="flex items-end gap-2">
                 <span className="text-4xl font-black">
                   {assetValue > 0 ? ((totalMonthlyRent * 12 / assetValue) * 100).toFixed(1) : '0.0'}%
@@ -262,11 +266,11 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
 
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-                <p className="text-[10px] font-black text-gray-400 uppercase mb-1">Monthly Mortgage</p>
+                <p className="text-[10px] font-black text-gray-400 uppercase mb-1">{t('monthly_mortgage', lang)}</p>
                 <p className="text-lg font-bold text-red-600">{currencyService.format(localProperty.monthlyMortgage || 0, localProperty.currency)}</p>
               </div>
               <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-                <p className="text-[10px] font-black text-gray-400 uppercase mb-1">Loan Balance</p>
+                <p className="text-[10px] font-black text-gray-400 uppercase mb-1">{t('loan_balance', lang)}</p>
                 <p className="text-lg font-bold text-gray-800">{currencyService.format(localProperty.loanBalance || 0, localProperty.currency)}</p>
               </div>
             </div>
@@ -275,7 +279,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                 onClick={() => setAddLoanOpen(true)}
                 className="w-full py-2.5 border-2 border-dashed border-gray-200 rounded-xl text-gray-500 text-sm font-bold flex items-center justify-center gap-2 hover:border-brand-300 hover:text-brand-600 transition-colors"
               >
-                <Plus size={16} /> Add Loan
+                <Plus size={16} /> {t('add_loan', lang)}
               </button>
             )}
           </div>
@@ -285,7 +289,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
         return (
           <div className="space-y-4 animate-fade-in">
              <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
-                <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2"><Users size={16} /> Ownership Structure</h3>
+                <h3 className="font-bold text-gray-800 mb-4 flex items-center gap-2"><Users size={16} /> {t('ownership_structure', lang)}</h3>
                 {addPartnerOpen && typeof service.addOwnership === 'function' && (
                   <AddPartnerForm
                     onSave={async (entityName, percentage) => {
@@ -295,7 +299,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                         await refreshProperty();
                         setAddPartnerOpen(false);
                       } catch (e: any) {
-                        setSaveError(e.message || 'Failed');
+                        setSaveError(e.message || t('failed', lang));
                       } finally {
                         setSaving(false);
                       }
@@ -303,10 +307,11 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                     onCancel={() => { setAddPartnerOpen(false); setSaveError(null); }}
                     saving={saving}
                     error={saveError}
+                    lang={lang}
                   />
                 )}
                 <div className="space-y-3">
-                  {(localProperty.partners || [{uid: 'me', name: 'Me (Sole Owner)', percentage: 100, hasAccess: true}]).map((p, i) => (
+                  {(localProperty.partners || [{uid: 'me', name: t('me_sole_owner', lang), percentage: 100, hasAccess: true}]).map((p, i) => (
                     <div key={p.uid || i} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
                        <div className="flex items-center gap-3">
                           <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border border-gray-200 text-gray-400">
@@ -323,7 +328,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                     onClick={() => setAddPartnerOpen(true)}
                     className="w-full mt-3 py-2.5 border-2 border-dashed border-gray-200 rounded-xl text-gray-500 text-sm font-bold flex items-center justify-center gap-2 hover:border-brand-300 hover:text-brand-600 transition-colors"
                   >
-                    <Plus size={16} /> Add Partner
+                    <Plus size={16} /> {t('add_partner', lang)}
                   </button>
                 )}
              </div>
@@ -334,14 +339,14 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
         return (
           <div className="space-y-4 animate-fade-in">
             <div className="flex justify-between items-center mb-2">
-               <h3 className="font-bold text-gray-800 flex items-center gap-2"><FileText size={18} /> Documents</h3>
+               <h3 className="font-bold text-gray-800 flex items-center gap-2"><FileText size={18} /> {t('documents', lang)}</h3>
                <button 
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
                 className="text-xs font-bold text-brand-600 flex items-center gap-1 bg-brand-50 px-3 py-1.5 rounded-full active:scale-95 transition-all"
                >
                  {isUploading ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
-                 <span>Upload</span>
+                 <span>{t('upload', lang)}</span>
                </button>
                <input ref={fileInputRef} type="file" className="hidden" onChange={handleUpload} />
             </div>
@@ -356,7 +361,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
               {(localProperty.documents || []).length === 0 ? (
                 <div className="text-center py-10 opacity-30">
                   <FileText size={48} className="mx-auto mb-2" />
-                  <p className="text-xs font-bold uppercase tracking-widest">No documents yet</p>
+                  <p className="text-xs font-bold uppercase tracking-widest">{t('no_documents_yet', lang)}</p>
                 </div>
               ) : (
                 localProperty.documents?.map(doc => {
@@ -371,7 +376,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                         </div>
                         <div className="max-w-[150px]">
                           <p className="text-xs font-bold text-gray-900 truncate">{doc.name}</p>
-                          <p className="text-[10px] text-gray-400">{new Date(doc.uploadedAt).toLocaleDateString()}</p>
+                          <p className="text-[10px] text-gray-400">{new Date(doc.uploadedAt).toLocaleDateString(dateLocale)}</p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2">
@@ -401,7 +406,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
             </div>
             <div className="p-3 bg-blue-50 rounded-lg border border-blue-100 flex gap-2">
                <AlertCircle size={14} className="text-blue-500 shrink-0 mt-0.5" />
-               <p className="text-[10px] text-blue-600 leading-tight">Your documents are stored in a private secure bucket. View links expire after 1 hour for your safety.</p>
+               <p className="text-[10px] text-blue-600 leading-tight">{t('private_documents_note', lang)}</p>
             </div>
           </div>
         );
@@ -410,8 +415,8 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
         return (
           <div className="space-y-4 animate-fade-in">
              <div className="flex justify-between items-center mb-2">
-                <h3 className="font-bold text-gray-800 flex items-center gap-2"><History size={18} /> Property Ledger</h3>
-                <span className="text-[10px] font-black text-gray-400 uppercase">{transactions.length} items</span>
+                <h3 className="font-bold text-gray-800 flex items-center gap-2"><History size={18} /> {t('property_ledger', lang)}</h3>
+                <span className="text-[10px] font-black text-gray-400 uppercase">{transactions.length} {t('items', lang)}</span>
              </div>
 
              {isLoadingTxs ? (
@@ -419,7 +424,7 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
              ) : transactions.length === 0 ? (
                <div className="text-center py-10 opacity-30">
                  <CreditCard size={48} className="mx-auto mb-2" />
-                 <p className="text-xs font-bold uppercase tracking-widest">No transactions recorded</p>
+                 <p className="text-xs font-bold uppercase tracking-widest">{t('no_transactions_recorded', lang)}</p>
                </div>
              ) : (
                <div className="space-y-2">
@@ -430,11 +435,11 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
                             {tx.type === 'income' ? <ArrowUpRight size={16} /> : <ArrowDownRight size={16} />}
                          </div>
                          <div>
-                            <p className="text-xs font-bold text-gray-900">{tx.category}</p>
+                            <p className="text-xs font-bold text-gray-900">{translateCategory(tx.category, lang)}</p>
                             {tx.notes && tx.notes !== tx.category && (
                               <p className="mt-0.5 max-w-[180px] truncate text-[10px] font-medium text-gray-500">{tx.notes}</p>
                             )}
-                            <p className="text-[9px] text-gray-400">{new Date(tx.date).toLocaleDateString()}</p>
+                            <p className="text-[9px] text-gray-400">{new Date(tx.date).toLocaleDateString(dateLocale)}</p>
                          </div>
                       </div>
                       <span className={`text-sm font-black ${tx.type === 'income' ? 'text-green-600' : 'text-red-600'}`}>
@@ -455,10 +460,12 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
     <div className="h-full flex flex-col estate-surface pb-32">
        <div className="glass p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <button onClick={onBack} className="p-2 -ml-2 text-estate-navy hover:bg-[#eef0ed] rounded-full"><ArrowLeft size={20} /></button>
+            <button onClick={onBack} className={`p-2 ${rtl ? '-mr-2' : '-ml-2'} text-estate-navy hover:bg-[#eef0ed] rounded-full`}>
+              <ArrowLeft size={20} className={rtl ? 'rotate-180' : ''} />
+            </button>
             <div>
               <h1 className="font-bold text-lg leading-none truncate max-w-[200px]">{localProperty.address}</h1>
-              <span className="text-xs text-gray-500">{localProperty.country}</span>
+              <span className="text-xs text-gray-500">{translateCountry(localProperty.country, lang)}</span>
             </div>
           </div>
           <button onClick={onEdit} className="p-2 text-estate-navy hover:bg-[#eef0ed] rounded-full"><Pencil size={20} /></button>
@@ -491,61 +498,64 @@ export const PropertyDetail: React.FC<PropertyDetailProps> = ({ property, onBack
   );
 };
 
-function AddUnitForm({ onSave, onCancel, saving, error, currency }: {
+function AddUnitForm({ onSave, onCancel, saving, error, currency, lang }: {
   onSave: (description: string, sizeSqm?: string) => void;
   onCancel: () => void;
   saving: boolean;
   error: string | null;
   currency: string;
+  lang: Language;
 }) {
   const [desc, setDesc] = React.useState('');
   const [size, setSize] = React.useState('');
   return (
     <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3 mb-3">
-      <p className="text-xs font-bold text-gray-600 uppercase">New Unit</p>
-      <input placeholder="Description (e.g. חנות דגים)" value={desc} onChange={e => setDesc(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
-      <input placeholder="Size (sqm)" type="number" value={size} onChange={e => setSize(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <p className="text-xs font-bold text-gray-600 uppercase">{t('new_unit', lang)}</p>
+      <input placeholder={t('description', lang)} value={desc} onChange={e => setDesc(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <input placeholder={t('size_sqm', lang)} type="number" value={size} onChange={e => setSize(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
       {error && <p className="text-red-600 text-xs">{error}</p>}
       <div className="flex gap-2">
         <button onClick={() => onSave(desc, size || undefined)} disabled={!desc.trim() || saving} className="flex-1 py-2 bg-estate-navy text-[#fbf3df] rounded-lg font-bold text-sm disabled:opacity-50">
-          {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save'}
+          {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : t('save', lang)}
         </button>
-        <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">Cancel</button>
+        <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">{t('cancel', lang)}</button>
       </div>
     </div>
   );
 }
 
-function AddPartnerForm({ onSave, onCancel, saving, error }: {
+function AddPartnerForm({ onSave, onCancel, saving, error, lang }: {
   onSave: (entityName: string, percentage: number) => void;
   onCancel: () => void;
   saving: boolean;
   error: string | null;
+  lang: Language;
 }) {
   const [name, setName] = React.useState('');
   const [pct, setPct] = React.useState('');
   return (
     <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3 mb-3">
-      <p className="text-xs font-bold text-gray-600 uppercase">New Partner</p>
-      <input placeholder="Entity name (e.g. ג.מ אגם)" value={name} onChange={e => setName(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
-      <input placeholder="Percentage (0-100)" type="number" min="0" max="100" value={pct} onChange={e => setPct(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <p className="text-xs font-bold text-gray-600 uppercase">{t('new_partner', lang)}</p>
+      <input placeholder={t('entity_name', lang)} value={name} onChange={e => setName(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <input placeholder={t('percentage_0_100', lang)} type="number" min="0" max="100" value={pct} onChange={e => setPct(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
       {error && <p className="text-red-600 text-xs">{error}</p>}
       <div className="flex gap-2">
         <button onClick={() => onSave(name.trim(), Number(pct) || 0)} disabled={!name.trim() || saving} className="flex-1 py-2 bg-estate-navy text-[#fbf3df] rounded-lg font-bold text-sm disabled:opacity-50">
-          {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save'}
+          {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : t('save', lang)}
         </button>
-        <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">Cancel</button>
+        <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">{t('cancel', lang)}</button>
       </div>
     </div>
   );
 }
 
-function AddLoanForm({ onSave, onCancel, saving, error, currency }: {
+function AddLoanForm({ onSave, onCancel, saving, error, currency, lang }: {
   onSave: (payload: { originalAmount: number; currentBalance: number; monthlyPayment: number; principalPayment: number; interestPayment: number }) => void;
   onCancel: () => void;
   saving: boolean;
   error: string | null;
   currency: string;
+  lang: Language;
 }) {
   const [original, setOriginal] = React.useState('');
   const [balance, setBalance] = React.useState('');
@@ -554,12 +564,12 @@ function AddLoanForm({ onSave, onCancel, saving, error, currency }: {
   const [interest, setInterest] = React.useState('');
   return (
     <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3 mb-3">
-      <p className="text-xs font-bold text-gray-600 uppercase">New Loan</p>
-      <input placeholder="Original amount" type="number" value={original} onChange={e => setOriginal(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
-      <input placeholder="Current balance" type="number" value={balance} onChange={e => setBalance(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
-      <input placeholder="Monthly payment" type="number" value={monthly} onChange={e => setMonthly(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
-      <input placeholder="Principal payment" type="number" value={principal} onChange={e => setPrincipal(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
-      <input placeholder="Interest payment" type="number" value={interest} onChange={e => setInterest(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <p className="text-xs font-bold text-gray-600 uppercase">{t('new_loan', lang)}</p>
+      <input placeholder={t('original_amount', lang)} type="number" value={original} onChange={e => setOriginal(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <input placeholder={t('current_balance', lang)} type="number" value={balance} onChange={e => setBalance(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <input placeholder={t('monthly_payment', lang)} type="number" value={monthly} onChange={e => setMonthly(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <input placeholder={t('principal_payment', lang)} type="number" value={principal} onChange={e => setPrincipal(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
+      <input placeholder={t('interest_payment', lang)} type="number" value={interest} onChange={e => setInterest(e.target.value)} className="w-full p-3 rounded-lg border border-gray-200 text-sm" />
       {error && <p className="text-red-600 text-xs">{error}</p>}
       <div className="flex gap-2">
         <button onClick={() => onSave({
@@ -569,9 +579,9 @@ function AddLoanForm({ onSave, onCancel, saving, error, currency }: {
           principalPayment: Number(principal) || 0,
           interestPayment: Number(interest) || 0,
         })} disabled={saving} className="flex-1 py-2 bg-estate-navy text-[#fbf3df] rounded-lg font-bold text-sm disabled:opacity-50">
-          {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'Save'}
+          {saving ? <Loader2 size={16} className="animate-spin mx-auto" /> : t('save', lang)}
         </button>
-        <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">Cancel</button>
+        <button onClick={onCancel} disabled={saving} className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-bold">{t('cancel', lang)}</button>
       </div>
     </div>
   );

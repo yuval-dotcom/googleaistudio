@@ -148,7 +148,7 @@ Rules:
             </div>
             <div>
               <h1 className="text-lg font-bold text-gray-900">{t('chat', lang)}</h1>
-              <p className="text-[10px] text-green-600 font-bold uppercase tracking-widest">Active Analyst</p>
+              <p className="text-[10px] text-green-600 font-bold uppercase tracking-widest">{t('active_analyst', lang)}</p>
             </div>
          </div>
        </header>
@@ -177,7 +177,7 @@ Rules:
            <div className="flex justify-start">
               <div className="flex gap-2 items-center text-gray-400 bg-estate-panel border border-gray-100 p-2 px-4 rounded-full shadow-sm">
                 <Loader2 size={14} className="animate-spin" />
-                <span className="text-xs font-medium">AI is thinking...</span>
+                <span className="text-xs font-medium">{t('ai_is_thinking', lang)}</span>
               </div>
            </div>
          )}
@@ -190,7 +190,7 @@ Rules:
              value={input}
              onChange={e => setInput(e.target.value)}
              onKeyDown={e => e.key === 'Enter' && handleSend()}
-             placeholder={lang === 'en' ? "Ask about your ROI, maintenance..." : "שאל על תשואה, תחזוקה..."}
+             placeholder={t('ask_about_portfolio', lang)}
              className="flex-1 p-3.5 estate-input rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 text-sm transition-all"
            />
            <button 
@@ -201,7 +201,7 @@ Rules:
              <Send size={20} />
            </button>
          </div>
-         <p className="text-[10px] text-gray-400 text-center mt-3">InvestorPro AI may occasionally provide inaccurate financial estimates.</p>
+         <p className="text-[10px] text-gray-400 text-center mt-3">{t('ai_warning', lang)}</p>
        </div>
     </div>
   );

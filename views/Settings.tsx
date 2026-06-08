@@ -5,7 +5,7 @@ import { currencyService } from '../services/currencyService';
 import type { AppUser } from '../models/appModel';
 import { deleteAdminUser, listAdminUsers, resetAdminUserPassword, updateAdminUserRole, type AdminUser } from '../services/adminUserService';
 import { CurrencyCode, Language, Company, type UserRole } from '../types';
-import { t } from '../services/translationService';
+import { t, translateRole } from '../services/translationService';
 
 interface SettingsProps {
   onBack: () => void;
@@ -36,6 +36,9 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   const [savingUserId, setSavingUserId] = useState<string | null>(null);
 
   const isAdmin = currentUser?.role === 'ADMIN';
+  const rtl = lang === 'he';
+  const startIconClass = rtl ? 'right-3' : 'left-3';
+  const passwordInputPadding = rtl ? 'pr-8 pl-3' : 'pl-8 pr-3';
 
   const loadAdminUsers = useCallback(async () => {
     if (!isAdmin) return;
@@ -45,11 +48,11 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
       const users = await listAdminUsers();
       setAdminUsers(users);
     } catch (error: any) {
-      setAdminError(error.message || 'Failed to load users');
+      setAdminError(error.message || t('failed_to_load_users', lang));
     } finally {
       setAdminLoading(false);
     }
-  }, [isAdmin]);
+  }, [isAdmin, lang]);
 
   useEffect(() => {
     setRates(currencyService.getRates());
@@ -106,7 +109,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
   const handleResetPassword = async (userId: string) => {
     const newPassword = resetPasswordByUser[userId]?.trim();
     if (!newPassword || newPassword.length < 6) {
-      setAdminError('Password must be at least 6 characters');
+      setAdminError(t('password_min_6', lang));
       return;
     }
 
@@ -116,7 +119,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
       await resetAdminUserPassword(userId, newPassword);
       setResetPasswordByUser((prev) => ({ ...prev, [userId]: '' }));
     } catch (error: any) {
-      setAdminError(error.message || 'Failed to reset password');
+      setAdminError(error.message || t('failed_to_reset_password', lang));
     } finally {
       setSavingUserId(null);
     }
@@ -129,7 +132,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
       const updated = await updateAdminUserRole(userId, role);
       setAdminUsers((prev) => prev.map((user) => (user.id === userId ? updated : user)));
     } catch (error: any) {
-      setAdminError(error.message || 'Failed to update role');
+      setAdminError(error.message || t('failed_to_update_role', lang));
     } finally {
       setSavingUserId(null);
     }
@@ -137,7 +140,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
 
   const handleDeleteUser = async (user: AdminUser) => {
     if (user.id === currentUser?.id) return;
-    if (!window.confirm(`Delete ${user.email}?`)) return;
+    if (!window.confirm(`${t('confirm_delete_user', lang)} ${user.email}?`)) return;
 
     setSavingUserId(user.id);
     setAdminError(null);
@@ -145,7 +148,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
       await deleteAdminUser(user.id);
       setAdminUsers((prev) => prev.filter((item) => item.id !== user.id));
     } catch (error: any) {
-      setAdminError(error.message || 'Failed to delete user');
+      setAdminError(error.message || t('failed_to_delete_user', lang));
     } finally {
       setSavingUserId(null);
     }
@@ -176,8 +179,8 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
     <div className="h-full flex flex-col estate-surface pb-32 animate-fade-in">
       <div className="glass p-4 border-b border-gray-200 sticky top-0 z-10 flex items-center justify-between shadow-sm">
         <div className="flex items-center gap-2">
-          <button onClick={onBack} className="p-2 -ml-2 text-estate-navy hover:bg-[#eef0ed] rounded-full transition-colors">
-            <ArrowLeft size={20} />
+          <button onClick={onBack} className={`p-2 ${rtl ? '-mr-2' : '-ml-2'} text-estate-navy hover:bg-[#eef0ed] rounded-full transition-colors`}>
+            <ArrowLeft size={20} className={rtl ? 'rotate-180' : ''} />
           </button>
           <h1 className="font-bold text-lg">{t('settings', lang)}</h1>
         </div>
@@ -192,18 +195,18 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
         <section className="estate-panel p-6 rounded-lg">
            <div className="flex items-center gap-2 mb-4 text-estate-navy">
              <Building2 size={18} />
-             <h3 className="font-black text-[10px] uppercase tracking-widest">Company Management</h3>
+             <h3 className="font-black text-[10px] uppercase tracking-widest">{t('company_management', lang)}</h3>
            </div>
            
            <div className="space-y-3 mb-6">
              {companies.length === 0 && (
-               <p className="text-[10px] text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-xl">No companies added</p>
+               <p className="text-[10px] text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-xl">{t('no_companies_added', lang)}</p>
              )}
              {companies.map(c => (
                <div key={c.id} className="flex items-center justify-between p-3 bg-[#fbf8f1] rounded-lg border border-gray-100">
                  <div>
                    <p className="text-xs font-bold text-gray-900">{c.name}</p>
-                   <p className="text-[9px] text-brand-600 font-black uppercase">My Ownership: {c.userOwnership}%</p>
+                   <p className="text-[9px] text-brand-600 font-black uppercase">{t('my_ownership', lang)}: {c.userOwnership}%</p>
                  </div>
                  <button onClick={() => handleDeleteCompany(c.id)} className="p-2 text-red-400 hover:bg-red-50 rounded-lg transition-colors">
                     <Trash2 size={14} />
@@ -215,7 +218,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
            <div className="bg-[#f6f0e4] p-4 rounded-lg border border-[#dcc8a5] space-y-3">
              <input 
                type="text" 
-               placeholder="Company Name" 
+               placeholder={t('company_name', lang)}
                value={newCompanyName} 
                onChange={e => setNewCompanyName(e.target.value)}
                className="w-full p-2.5 bg-white border border-brand-200 rounded-lg text-xs font-bold"
@@ -224,17 +227,17 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
               <div className="flex-1 relative">
                   <input 
                     type="number" 
-                    placeholder="Your % Share" 
+                    placeholder={t('your_share_pct', lang)}
                     value={newCompanyOwnership} 
                     onChange={e => setNewCompanyOwnership(e.target.value)}
                     className="w-full p-2.5 bg-white border border-brand-200 rounded-lg text-xs font-bold"
                   />
-                  <span className="absolute right-3 top-2.5 text-[10px] font-black text-brand-300">%</span>
+                  <span className={`absolute ${rtl ? 'left-3' : 'right-3'} top-2.5 text-[10px] font-black text-brand-300`}>%</span>
                </div>
                <button 
                 onClick={handleAddCompany} 
                 disabled={isSavingCompany}
-                aria-label="Add company"
+                aria-label={t('add_company', lang)}
                 className="bg-estate-navy text-[#fbf3df] px-4 rounded-lg shadow-sm active:scale-95 transition-transform disabled:opacity-50"
                >
                  {isSavingCompany ? <Loader2 size={16} className="animate-spin" /> : <Plus size={18} />}
@@ -248,18 +251,18 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
           <section className="estate-panel p-6 rounded-lg">
             <div className="flex items-center gap-2 mb-4 text-gray-600">
               <Server size={18} />
-              <h3 className="font-black text-[10px] uppercase tracking-widest">Server & API</h3>
+              <h3 className="font-black text-[10px] uppercase tracking-widest">{t('server_api', lang)}</h3>
             </div>
             <p className="text-xs text-gray-500 mb-3">
-              Your data is stored on the server. Assets in your account: <strong>{assetsCount}</strong>
+              {t('server_data_summary', lang)} <strong>{assetsCount}</strong>
             </p>
             <div className="space-y-2">
               <a href="/api" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between w-full p-3 bg-gray-50 rounded-xl border border-gray-100 hover:bg-gray-100 transition-colors text-xs font-bold text-gray-700">
-                <span>API endpoints (JSON)</span>
+                <span>{t('api_endpoints_json', lang)}</span>
                 <ExternalLink size={14} />
               </a>
               <a href="/api/auth/users" target="_blank" rel="noopener noreferrer" className="flex items-center justify-between w-full p-3 bg-gray-50 rounded-xl border border-gray-100 hover:bg-gray-100 transition-colors text-xs font-bold text-gray-700">
-                <span>Users list (dev)</span>
+                <span>{t('users_list_dev', lang)}</span>
                 <ExternalLink size={14} />
               </a>
             </div>
@@ -272,12 +275,12 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
             <div className="flex items-center justify-between gap-3 mb-4">
               <div className="flex items-center gap-2 text-estate-navy">
                 <ShieldCheck size={18} />
-                <h3 className="font-black text-[10px] uppercase tracking-widest">Admin Users</h3>
+                <h3 className="font-black text-[10px] uppercase tracking-widest">{t('admin_users', lang)}</h3>
               </div>
               <button
                 onClick={loadAdminUsers}
                 disabled={adminLoading}
-                aria-label="Refresh users"
+                aria-label={t('refresh_users', lang)}
                 className="h-8 w-8 rounded-full border border-[#ded6c8] bg-[#fbf8f1] text-estate-navy grid place-items-center disabled:opacity-50"
               >
                 {adminLoading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}
@@ -293,7 +296,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
             <div className="space-y-3">
               {adminUsers.length === 0 && !adminLoading && (
                 <p className="text-[10px] text-gray-400 font-bold text-center py-4 bg-gray-50 rounded-xl">
-                  No users found
+                  {t('no_users_found', lang)}
                 </p>
               )}
 
@@ -305,7 +308,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                       <div className="min-w-0">
                         <p className="truncate text-xs font-black text-estate-ink">{appUser.email}</p>
                         <p className="mt-1 text-[9px] font-black uppercase text-brand-600">
-                          {appUser.role}{isCurrentUser ? ' · You' : ''}
+                          {translateRole(appUser.role, lang)}{isCurrentUser ? ` · ${t('you', lang)}` : ''}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -314,15 +317,15 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                           disabled={isCurrentUser || savingUserId === appUser.id}
                           onChange={(event) => handleRoleChange(appUser.id, event.target.value as UserRole)}
                           className="h-8 rounded-lg border border-[#d8ccba] bg-white px-2 text-[10px] font-black uppercase text-estate-ink disabled:opacity-50"
-                          aria-label={`Role for ${appUser.email}`}
+                          aria-label={`${t('role_for', lang)} ${appUser.email}`}
                         >
-                          <option value="PARTNER">Partner</option>
-                          <option value="ADMIN">Admin</option>
+                          <option value="PARTNER">{translateRole('PARTNER', lang)}</option>
+                          <option value="ADMIN">{translateRole('ADMIN', lang)}</option>
                         </select>
                         <button
                           onClick={() => handleDeleteUser(appUser)}
                           disabled={isCurrentUser || savingUserId === appUser.id}
-                          aria-label={`Delete ${appUser.email}`}
+                          aria-label={`${t('delete_user', lang)} ${appUser.email}`}
                           className="h-8 w-8 rounded-lg border border-red-100 bg-white text-red-500 grid place-items-center disabled:opacity-30"
                         >
                           <Trash2 size={14} />
@@ -332,15 +335,15 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
 
                     <div className="mt-3 flex gap-2">
                       <div className="relative flex-1">
-                        <KeyRound size={13} className="absolute left-3 top-2.5 text-estate-muted" />
+                        <KeyRound size={13} className={`absolute ${startIconClass} top-2.5 text-estate-muted`} />
                         <input
                           type="password"
-                          placeholder="New password"
+                          placeholder={t('new_password', lang)}
                           value={resetPasswordByUser[appUser.id] || ''}
                           onChange={(event) =>
                             setResetPasswordByUser((prev) => ({ ...prev, [appUser.id]: event.target.value }))
                           }
-                          className="w-full rounded-lg border border-[#d8ccba] bg-white py-2 pl-8 pr-3 text-[11px] font-bold outline-none focus:border-estate-navy"
+                          className={`w-full rounded-lg border border-[#d8ccba] bg-white py-2 ${passwordInputPadding} text-[11px] font-bold outline-none focus:border-estate-navy`}
                         />
                       </div>
                       <button
@@ -348,7 +351,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
                         disabled={savingUserId === appUser.id}
                         className="rounded-lg bg-estate-navy px-3 text-[10px] font-black uppercase text-[#fbf3df] disabled:opacity-50"
                       >
-                        {savingUserId === appUser.id ? <Loader2 size={14} className="animate-spin" /> : 'Reset'}
+                        {savingUserId === appUser.id ? <Loader2 size={14} className="animate-spin" /> : t('reset', lang)}
                       </button>
                     </div>
                   </div>
@@ -384,7 +387,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
             </div>
           </div>
           <div className="bg-[#f6f0e4] p-4 rounded-lg border border-[#dcc8a5] flex gap-2">
-             <input type="text" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="Currency API Key" className="flex-1 p-2 bg-white border border-brand-200 rounded-lg text-[10px] font-mono" />
+             <input type="text" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder={t('currency_api_key', lang)} className="flex-1 p-2 bg-white border border-brand-200 rounded-lg text-[10px] font-mono" />
              <button onClick={handleSync} disabled={isSyncing} className="px-3 py-2 bg-estate-navy text-[#fbf3df] rounded-lg shadow-sm">
                {isSyncing ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
              </button>
@@ -394,7 +397,7 @@ export const Settings: React.FC<SettingsProps> = ({ onBack, onSave, onLogout, la
         <div className="pt-2 flex flex-col gap-3">
           <button onClick={handleSave} className="w-full py-4 bg-estate-navy text-[#fbf3df] rounded-lg font-bold shadow-lg shadow-estate-navy/20 flex items-center justify-center gap-2">
             <Save size={18} />
-            <span>Save All Changes</span>
+            <span>{t('save_all_changes', lang)}</span>
           </button>
         </div>
       </div>

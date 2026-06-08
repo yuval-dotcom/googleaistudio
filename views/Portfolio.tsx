@@ -4,7 +4,7 @@ import { Card } from '../components/Card';
 import { Property, Transaction, CurrencyCode, PropertyType, Language } from '../types';
 import { Plus, ArrowRight, Home, MapPin, Layers, Briefcase, Loader2 } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
-import { t } from '../services/translationService';
+import { t, translateCountry, translatePropertyType } from '../services/translationService';
 
 const AssetsMap = lazy(() => import('../components/AssetsMap').then((module) => ({ default: module.AssetsMap })));
 
@@ -30,10 +30,10 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
   };
 
   const uiText = {
-    ownerFilter: lang === 'he' ? 'סינון לפי בעלים' : 'Owner Filter',
-    allOwners: lang === 'he' ? 'כל הבעלים' : 'All owners',
-    privateOwnership: lang === 'he' ? 'בעלות פרטית' : 'Private ownership',
-    ownerLabel: lang === 'he' ? 'בעלים' : 'Owner',
+    ownerFilter: t('owner_filter', lang),
+    allOwners: t('all_owners', lang),
+    privateOwnership: t('private_ownership', lang),
+    ownerLabel: t('owner', lang),
     privateKeyword: lang === 'he' ? 'פרטי' : 'private',
   };
 
@@ -107,16 +107,16 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
   const totalFilteredValue = filteredProperties.reduce((sum, property) => {
     return sum + currencyService.convert(getDisplayValue(property), property.currency, globalCurrency);
   }, 0);
-  const filteredAssetLabel = `${filteredProperties.length} ${filteredProperties.length === 1 ? 'asset' : 'assets'}`;
+  const filteredAssetLabel = `${filteredProperties.length} ${filteredProperties.length === 1 ? t('asset_singular', lang) : t('asset_plural', lang)}`;
 
   return (
     <div className="pb-32 animate-fade-in relative estate-surface min-h-full">
       <div className="mx-auto max-w-6xl p-4 md:p-8">
       <header className="flex justify-between items-start mb-5">
         <div>
-          <p className="text-[9px] font-black uppercase text-brand-600">Asset Register</p>
+          <p className="text-[9px] font-black uppercase text-brand-600">{t('asset_register', lang)}</p>
           <h1 className="mt-1 font-display text-3xl font-bold text-estate-ink">{t('portfolio', lang)}</h1>
-          <p className="text-xs text-estate-muted font-medium">{properties.length} Active Assets</p>
+          <p className="text-xs text-estate-muted font-medium">{properties.length} {t('active_assets', lang)}</p>
         </div>
         <button 
           onClick={onAddProperty}
@@ -128,7 +128,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
       </header>
 
       <section className="estate-panel rounded-lg p-4 mb-5 border-t-4 border-t-estate-navy">
-        <p className="text-[9px] font-black uppercase text-brand-600 mb-1">{lang === 'he' ? 'שווי מסונן' : 'Filtered Value'}</p>
+        <p className="text-[9px] font-black uppercase text-brand-600 mb-1">{t('filtered_value', lang)}</p>
         <div className="flex items-end justify-between gap-3">
           <h2 className="text-3xl font-black text-estate-ink">
             {currencyService.format(totalFilteredValue, globalCurrency)}
@@ -150,8 +150,8 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
       </div>
 
       {showMap && (
-        <Suspense fallback={<MapLoading />}>
-          <AssetsMap properties={filteredProperties} onSelectProperty={onSelectProperty} />
+        <Suspense fallback={<MapLoading lang={lang} />}>
+          <AssetsMap properties={filteredProperties} onSelectProperty={onSelectProperty} lang={lang} />
         </Suspense>
       )}
 
@@ -163,7 +163,7 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
              onClick={() => setFilterType(type as any)}
              className={`px-4 py-2 rounded-full text-xs font-bold whitespace-nowrap transition-all ${filterType === type ? 'bg-estate-navy text-[#fbf3df] shadow-md' : 'bg-estate-panel text-estate-muted border border-[#ded6c8]'}`}
            >
-             {type === 'All' ? t('filter_all', lang) : type}
+             {type === 'All' ? t('filter_all', lang) : translatePropertyType(type, lang)}
            </button>
          ))}
       </div>
@@ -207,9 +207,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
                   <h3 className="font-bold text-estate-ink text-sm leading-tight mb-0.5 truncate">{property.address}</h3>
                   <div className="flex flex-col gap-1">
                     <div className="flex items-center gap-1.5 text-[10px] text-estate-muted font-bold uppercase">
-                      <span>{getFlag(property.country)} {property.country}</span>
+                      <span>{getFlag(property.country)} {translateCountry(property.country, lang)}</span>
                       <span className="text-[#b6aa99]">•</span>
-                      <span>{property.type}</span>
+                      <span>{translatePropertyType(property.type, lang)}</span>
                     </div>
                     {property.holdingCompany && (
                       <div className="flex items-center gap-1 text-[9px] font-black text-brand-700 uppercase bg-[#f3ead8] px-1.5 py-0.5 rounded w-fit">
@@ -250,9 +250,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
                   </span>
                </div>
                <span className="text-[10px] text-estate-muted font-bold">
-                 {isSplit ? `${property.units?.length} Units` : `Single ${property.type}`}
+                 {isSplit ? `${property.units?.length} ${t('units', lang)}` : `${t('single_asset', lang)} ${translatePropertyType(property.type, lang)}`}
                </span>
-               <ArrowRight size={16} className="text-[#b6aa99] group-hover:text-estate-navy group-hover:translate-x-1 transition-all" />
+               <ArrowRight size={16} className={`text-[#b6aa99] group-hover:text-estate-navy transition-all ${lang === 'he' ? 'rotate-180 group-hover:-translate-x-1' : 'group-hover:translate-x-1'}`} />
             </div>
           </Card>
         )})}
@@ -262,9 +262,9 @@ export const Portfolio: React.FC<PortfolioProps> = ({ properties, transactions, 
   );
 };
 
-const MapLoading = () => (
+const MapLoading = ({ lang }: { lang: Language }) => (
   <div className="estate-panel rounded-lg p-4 mb-4 h-72 flex flex-col items-center justify-center text-estate-ink">
     <Loader2 className="animate-spin mb-3 text-estate-navy" size={24} />
-    <p className="text-[10px] font-black uppercase text-brand-600">Loading map</p>
+    <p className="text-[10px] font-black uppercase text-brand-600">{t('loading_map', lang)}</p>
   </div>
 );

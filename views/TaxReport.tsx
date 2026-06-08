@@ -3,7 +3,7 @@ import { Card } from '../components/Card';
 import { Property, Transaction, CurrencyCode, Language } from '../types';
 import { FileText, Globe, Calculator, Download } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
-import { t } from '../services/translationService';
+import { t, translateCountry } from '../services/translationService';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 type TaxReportExportRow = Record<string, string | number>;
@@ -97,7 +97,7 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
     <div className="pb-32 animate-fade-in estate-surface min-h-full p-4">
       <header className="mb-6 flex justify-between items-center">
         <div>
-          <p className="text-[9px] font-black uppercase text-brand-600">Accountant View</p>
+          <p className="text-[9px] font-black uppercase text-brand-600">{t('accountant_view', lang)}</p>
           <h1 className="mt-1 text-2xl font-black text-estate-ink">{t('tax_report', lang)}</h1>
           <p className="text-estate-muted text-sm">{t('estimated', lang)} ({globalCurrency})</p>
         </div>
@@ -144,13 +144,13 @@ export const TaxReport: React.FC<TaxReportProps> = ({ properties, transactions, 
           <Card key={idx} className="p-4 flex justify-between items-center">
             <div>
               <h4 className="font-bold text-estate-ink text-sm">{item.Address}</h4>
-              <p className="text-xs text-estate-muted">{item.Country}</p>
+              <p className="text-xs text-estate-muted">{translateCountry(item.Country, lang)}</p>
             </div>
-            <div className="text-right">
+            <div className="text-end">
               <span className="block font-bold text-estate-ink">
                   {currencyService.format(item.EstTax, globalCurrency)}
               </span>
-              <span className="text-[10px] text-estate-muted">TAX</span>
+              <span className="text-[10px] text-estate-muted">{t('tax_short_label', lang)}</span>
             </div>
           </Card>
         ))}

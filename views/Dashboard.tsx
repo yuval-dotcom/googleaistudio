@@ -4,7 +4,7 @@ import { Company, Property, Transaction, CurrencyCode, ViewState, Language, Part
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { ArrowUpRight, Activity, Globe, Settings, Sparkles, Loader2, RefreshCw, Calendar, Building2, Wallet, SlidersHorizontal } from 'lucide-react';
 import { currencyService } from '../services/currencyService';
-import { t } from '../services/translationService';
+import { t, translateCountry } from '../services/translationService';
 import { generate as aiGenerate } from '../services/aiApiService';
 import { notificationService } from '../services/notificationService';
 import { getAiConsent, setAiConsent } from '../services/aiConsent';
@@ -145,10 +145,10 @@ function getCompanyScopeOptions(properties: Property[], companies: Company[]): D
 
 function formatScopeOptionLabel(option: DashboardScopeOption, lang: Language): string {
   if (option.type === 'company') {
-    return `${lang === 'he' ? 'חברה' : 'Company'}: ${option.label}`;
+    return `${t('company', lang)}: ${option.label}`;
   }
   if (option.type === 'partner') {
-    return `${lang === 'he' ? 'שותף' : 'Partner'}: ${option.label}`;
+    return `${t('partner', lang)}: ${option.label}`;
   }
   return option.label;
 }
@@ -183,9 +183,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
   const partnerOptions = useMemo(() => getAllPartners(properties), [properties]);
 
   const scopeOptions = useMemo<DashboardScopeOption[]>(() => {
-    const options: DashboardScopeOption[] = [{ key: 'mine', label: 'My portfolio', type: 'mine' }];
+    const options: DashboardScopeOption[] = [{ key: 'mine', label: t('my_portfolio', lang), type: 'mine' }];
     options.push(...getCompanyScopeOptions(properties, companies));
-    options.push({ key: 'all', label: 'All partners', type: 'all' });
+    options.push({ key: 'all', label: t('all_partners', lang), type: 'all' });
     partnerOptions.forEach((partner) => {
       options.push({
         key: `partner:${getPartnerKey(partner)}`,
@@ -195,7 +195,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
       });
     });
     return options;
-  }, [companies, partnerOptions, properties]);
+  }, [companies, lang, partnerOptions, properties]);
 
   const selectedScope = useMemo(() => {
     return scopeOptions.find((option) => option.key === scopeKey) ?? scopeOptions[0];
@@ -421,16 +421,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
   }, [monthlyCashFlowByCountry, globalCurrency]);
   const countryCount = countryData.length;
   const nextLease = expiringLeases[0];
-  const countryCurrencyTitle = lang === 'he' ? 'מדינות ומטבע השקעה' : 'Country Currency';
-  const countryCurrencySubtitle = lang === 'he' ? 'שווי נוכחי במטבע המקומי' : 'Current value in local currency';
-  const nisByCountryTitle = lang === 'he' ? 'שווי כיום בשקלים לפי מדינת השקעה' : 'Current Value in NIS by Country';
-  const nisByCountrySubtitle = lang === 'he'
-    ? 'לפי שערי המטבע שהגדרת בהגדרות'
-    : 'Based on the exchange rates configured in settings';
-  const fxImpactTitle = lang === 'he' ? 'השפעת שערי מטבע' : 'FX Movement by Purchase Rate';
-  const fxImpactSubtitle = lang === 'he'
-    ? 'השוואה בין שער הרכישה לשער הנוכחי על בסיס מחיר הקנייה'
-    : 'Purchase exchange rate compared with the current rate, based on purchase price';
+  const countryCurrencyTitle = t('country_currency', lang);
+  const countryCurrencySubtitle = t('current_value_local_currency', lang);
+  const nisByCountryTitle = t('current_value_nis_by_country', lang);
+  const nisByCountrySubtitle = t('current_value_nis_subtitle', lang);
+  const fxImpactTitle = t('fx_movement_purchase_rate', lang);
+  const fxImpactSubtitle = t('fx_movement_subtitle', lang);
 
   const handleGenerateInsight = async () => {
     if (scopedProperties.length === 0 || isAnalyzing) return;
@@ -450,7 +446,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
       setAiInsight(result.text || null);
     } catch (e) {
       console.error(e);
-      setAiInsight(lang === 'he' ? 'שגיאה בניתוח הנתונים.' : 'Error analyzing data.');
+      setAiInsight(t('ai_error', lang));
     } finally {
       setIsAnalyzing(false);
     }
@@ -482,14 +478,14 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
             <button
               onClick={() => setLang(lang === 'en' ? 'he' : 'en')}
               className="h-10 w-10 rounded-full border border-[#ded6c8] bg-estate-panel text-sm shadow-sm"
-              aria-label="Language"
+              aria-label={t('language', lang)}
             >
               {lang === 'en' ? '🇮🇱' : '🇺🇸'}
             </button>
             <button
               onClick={() => setView(ViewState.SETTINGS)}
               className="h-10 w-10 rounded-full border border-[#ded6c8] bg-estate-panel text-estate-navy shadow-sm"
-              aria-label="Settings"
+              aria-label={t('settings', lang)}
             >
               <Settings size={18} className="mx-auto" />
             </button>
@@ -502,7 +498,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <p className="text-[9px] font-black uppercase text-brand-600">
-                  Portfolio Value
+                  {t('portfolio_value', lang)}
                 </p>
                 <p className="mt-1 truncate text-xs font-bold text-estate-muted">{selectedScope.label}</p>
               </div>
@@ -522,10 +518,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
               <p className="text-[10px] font-bold uppercase text-estate-muted">
-                Net equity {currencyService.format(totalMyEquity, globalCurrency)}
+                {t('net_equity', lang)} {currencyService.format(totalMyEquity, globalCurrency)}
               </p>
               <p className="text-[10px] font-bold uppercase text-estate-muted">
-                Debt {currencyService.format(totalScopedDebt, globalCurrency)}
+                {t('debt', lang)} {currencyService.format(totalScopedDebt, globalCurrency)}
               </p>
             </div>
           </div>
@@ -538,12 +534,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
             </div>
             <div className="px-4 py-4">
               <Wallet size={17} className="mb-2 text-brand-600" />
-              <p className="text-[9px] font-black uppercase text-estate-muted">Cash Flow</p>
+              <p className="text-[9px] font-black uppercase text-estate-muted">{t('cash_flow', lang)}</p>
               <p className="mt-1 text-lg font-black text-estate-ink">{currencyService.format(monthlyCashFlow, globalCurrency)}</p>
             </div>
             <div className="px-4 py-4">
               <Globe size={17} className="mb-2 text-estate-sage" />
-              <p className="text-[9px] font-black uppercase text-estate-muted">Markets</p>
+              <p className="text-[9px] font-black uppercase text-estate-muted">{t('markets', lang)}</p>
               <p className="mt-1 text-lg font-black text-estate-ink">{countryCount}</p>
             </div>
           </div>
@@ -558,7 +554,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                 <SlidersHorizontal size={17} />
               </div>
               <div>
-                <p className="text-[9px] font-black uppercase text-brand-600">Portfolio View</p>
+                <p className="text-[9px] font-black uppercase text-brand-600">{t('portfolio_view', lang)}</p>
                 <p className="max-w-[160px] truncate text-xs font-black text-estate-ink">{selectedScope.label}</p>
               </div>
             </div>
@@ -566,7 +562,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
               value={selectedScope.key}
               onChange={(e) => setScopeKey(e.target.value)}
               className="h-11 max-w-[168px] rounded-full border border-[#d8ccba] bg-[#f9f4ea] px-3 text-[11px] font-bold text-estate-ink outline-none"
-              aria-label="Portfolio view"
+              aria-label={t('portfolio_view', lang)}
             >
               {scopeOptions.map((option) => (
                 <option key={option.key} value={option.key}>
@@ -580,8 +576,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
         {expiringLeases.length > 0 && (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <h3 className="text-[10px] font-black uppercase text-estate-clay">Lease Expiries</h3>
-              {nextLease && <span className="text-[10px] font-bold text-[#8a3d31]">{nextLease.daysRemaining} days</span>}
+              <h3 className="text-[10px] font-black uppercase text-estate-clay">{t('lease_expiries', lang)}</h3>
+              {nextLease && <span className="text-[10px] font-bold text-[#8a3d31]">{nextLease.daysRemaining} {t('days', lang)}</span>}
             </div>
             {expiringLeases.slice(0, 2).map((lease, idx) => (
               <div key={idx} className="flex items-center justify-between gap-3 rounded-lg border border-[#e7c7b9] bg-[#fff8f3] p-4 shadow-sm">
@@ -592,7 +588,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                   <div className="min-w-0">
                     <h4 className="truncate text-xs font-black text-estate-ink">{lease.address}</h4>
                     <p className="text-[10px] font-bold text-[#8a3d31]">
-                      {lease.unitName ? `${lease.unitName} • ` : ''}Ends in {lease.daysRemaining} days
+                      {lease.unitName ? `${lease.unitName} • ` : ''}{t('ends_in_days', lang)} {lease.daysRemaining} {t('days', lang)}
                     </p>
                   </div>
                 </div>
@@ -637,17 +633,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
         <div className="flex items-center justify-between gap-4 rounded-lg border border-[#d8ccba] bg-estate-panel p-4 shadow-sm">
           <div>
           <p className="text-[10px] text-brand-600 uppercase font-black mb-1">
-            New Deal
+            {t('new_deal', lang)}
           </p>
           <p className="text-xs text-estate-muted">
-            Analyze a new investment opportunity and see NOI, Cap Rate and Cash-on-Cash.
+            {t('new_deal_description', lang)}
           </p>
         </div>
         <button
           onClick={() => setView(ViewState.DEALS)}
           className="shrink-0 px-3 py-2 rounded-full bg-estate-navy text-[#fbf3df] text-[11px] font-bold flex items-center gap-1 shadow-md shadow-estate-navy/20 active:scale-95"
         >
-          <Sparkles size={14} /> <span>Analyze</span>
+          <Sparkles size={14} /> <span>{t('analyze', lang)}</span>
         </button>
         </div>
 
@@ -662,7 +658,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                <div key={item.name} className="flex items-center justify-between gap-2">
                  <div className="flex items-center gap-1.5 min-w-0">
                     <div className="w-1.5 h-1.5 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                    <span className="text-[8px] font-bold text-estate-ink truncate">{item.name}</span>
+                    <span className="text-[8px] font-bold text-estate-ink truncate">{translateCountry(item.name, lang)}</span>
                  </div>
                  <span className="text-[8px] font-black text-estate-muted shrink-0">
                    {currencyService.format(item.value, item.currency)}
@@ -683,11 +679,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
               value={performanceCountry}
               onChange={(e) => setPerformanceCountry(e.target.value)}
               className="text-[9px] border border-[#e6ddcf] rounded-md px-1 py-0.5 text-estate-muted font-bold bg-[#fffdf7]"
-              aria-label="Performance country"
+              aria-label={`${t('performance', lang)} ${t('country', lang)}`}
             >
-              <option value="All">All</option>
+              <option value="All">{t('all', lang)}</option>
               {allCountries.map((country) => (
-                <option key={country} value={country}>{country}</option>
+                <option key={country} value={country}>{translateCountry(country, lang)}</option>
               ))}
             </select>
           </div>
@@ -708,11 +704,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
           <div className="flex justify-center gap-3 mt-1 pb-1">
              <div className="flex items-center gap-1">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#1f2a44]" />
-                <span className="text-[8px] font-black uppercase text-estate-muted">Inc</span>
+                <span className="text-[8px] font-black uppercase text-estate-muted">{t('income_short', lang)}</span>
              </div>
              <div className="flex items-center gap-1">
                 <div className="w-1.5 h-1.5 rounded-full bg-[#9b5744]" />
-                <span className="text-[8px] font-black uppercase text-estate-muted">Exp</span>
+                <span className="text-[8px] font-black uppercase text-estate-muted">{t('expense_short', lang)}</span>
              </div>
           </div>
           </div>
@@ -734,9 +730,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
               <div key={item.name} className="rounded-lg border border-[#e6ddcf] bg-[#fffdf7] p-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="truncate text-xs font-black text-estate-ink">{item.name}</p>
+                    <p className="truncate text-xs font-black text-estate-ink">{translateCountry(item.name, lang)}</p>
                     <p className="mt-1 text-[9px] font-bold uppercase text-estate-muted">
-                      {item.assetCount} {item.assetCount === 1 ? 'asset' : 'assets'} • {item.currency}
+                      {item.assetCount} {item.assetCount === 1 ? t('asset_singular', lang) : t('asset_plural', lang)} • {item.currency}
                     </p>
                   </div>
                   <p className="shrink-0 text-sm font-black text-estate-ink">{currencyService.format(item.valueNis, 'NIS')}</p>
@@ -745,13 +741,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <div className="rounded-md bg-[#f4efe5] px-3 py-2">
                     <p className="text-[8px] font-black uppercase text-estate-muted">
-                      {lang === 'he' ? 'שווי במטבע מקומי' : 'Local value'}
+                      {t('local_value', lang)}
                     </p>
                     <p className="mt-1 text-[11px] font-black text-estate-ink">{currencyService.format(item.value, item.currency)}</p>
                   </div>
                   <div className="rounded-md bg-[#f4efe5] px-3 py-2">
                     <p className="text-[8px] font-black uppercase text-estate-muted">
-                      {lang === 'he' ? 'מחיר קנייה במטבע מקומי' : 'Purchase base'}
+                      {t('purchase_base', lang)}
                     </p>
                     <p className="mt-1 text-[11px] font-black text-estate-ink">{currencyService.format(item.purchaseValue, item.currency)}</p>
                   </div>
@@ -780,12 +776,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                   <div key={`${item.country}-${item.currency}`} className="rounded-lg border border-[#e6ddcf] bg-[#fffdf7] p-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-black text-estate-ink">{item.country} • {item.currency}</p>
+                        <p className="truncate text-xs font-black text-estate-ink">{translateCountry(item.country, lang)} • {item.currency}</p>
                         <p className="mt-1 text-[9px] font-bold uppercase text-estate-muted">
-                          {item.assetCount} {item.assetCount === 1 ? 'asset' : 'assets'}
+                          {item.assetCount} {item.assetCount === 1 ? t('asset_singular', lang) : t('asset_plural', lang)}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className={`text-sm font-black ${positive ? 'text-brand-700' : 'text-red-600'}`}>
                           {formatPercent(item.changePct)}
                         </p>
@@ -798,13 +794,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ properties, transactions, 
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div className="rounded-md bg-[#f4efe5] px-3 py-2">
                         <p className="text-[8px] font-black uppercase text-estate-muted">
-                          {lang === 'he' ? 'שער רכישה' : 'Purchase rate'}
+                          {t('purchase_rate', lang)}
                         </p>
                         <p className="mt-1 text-[11px] font-black text-estate-ink">{item.purchaseRate.toFixed(4)}</p>
                       </div>
                       <div className="rounded-md bg-[#f4efe5] px-3 py-2">
                         <p className="text-[8px] font-black uppercase text-estate-muted">
-                          {lang === 'he' ? 'שער נוכחי' : 'Current rate'}
+                          {t('current_rate', lang)}
                         </p>
                         <p className="mt-1 text-[11px] font-black text-estate-ink">{item.currentRate.toFixed(4)}</p>
                       </div>

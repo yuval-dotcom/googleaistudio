@@ -13,19 +13,29 @@ vi.mock('../../../services/nodeAuthService', () => ({
 describe('Login', () => {
   const onDemoLogin = vi.fn();
   const onNodeLogin = vi.fn();
+  const setLang = vi.fn();
+
+  const renderLogin = () => render(
+    <Login
+      onDemoLogin={onDemoLogin}
+      onNodeLogin={onNodeLogin}
+      lang="en"
+      setLang={setLang}
+    />,
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   it('renders app title and Real Estate Tracker', () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     expect(screen.getByRole('heading', { name: /SPY/i })).toBeInTheDocument();
     expect(screen.getByText(/Real Estate Tracker/i)).toBeInTheDocument();
   });
 
   it('renders Log In and Sign Up tabs', () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const logInButtons = screen.getAllByRole('button', { name: /Log In/i });
     const signUpButtons = screen.getAllByRole('button', { name: /Sign Up/i });
     expect(logInButtons.length).toBeGreaterThanOrEqual(1);
@@ -33,7 +43,7 @@ describe('Login', () => {
   });
 
   it('renders email and password inputs', () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const emails = screen.getAllByPlaceholderText(/Email/i);
     const passwords = screen.getAllByPlaceholderText(/Password/i);
     expect(emails.length).toBeGreaterThanOrEqual(1);
@@ -41,20 +51,20 @@ describe('Login', () => {
   });
 
   it('renders Demo Mode button', () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const demoButtons = screen.getAllByRole('button', { name: /Try Demo Mode|Demo|Enter as Guest/i });
     expect(demoButtons.length).toBeGreaterThanOrEqual(1);
   });
 
   it('calls onDemoLogin when Demo Mode is clicked', async () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const demoButtons = screen.getAllByRole('button', { name: /Try Demo Mode|Enter as Guest|Demo/i });
     fireEvent.click(demoButtons[0]);
     expect(onDemoLogin).toHaveBeenCalledTimes(1);
   });
 
   it('shows Missing Fields error when submitting with empty email and password', async () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const logInButtons = screen.getAllByRole('button', { name: /Log In/i });
     fireEvent.click(logInButtons[logInButtons.length - 1]);
     expect(screen.getByText(/Missing Fields/i)).toBeInTheDocument();
@@ -63,7 +73,7 @@ describe('Login', () => {
 
   it('calls nodeAuth.login and onNodeLogin when Log In with valid credentials', async () => {
     mockLogin.mockResolvedValue({ user: { id: '1', email: 'test@example.com' }, token: 'jwt-token' });
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const [emailInput] = screen.getAllByPlaceholderText(/Email/i);
     const [passwordInput] = screen.getAllByPlaceholderText(/Password/i);
     const [submitButton] = screen.getAllByTestId('auth-submit');
@@ -77,7 +87,7 @@ describe('Login', () => {
   });
 
   it('switches to Sign Up tab and shows Create New Account', () => {
-    render(<Login onDemoLogin={onDemoLogin} onNodeLogin={onNodeLogin} />);
+    renderLogin();
     const signUpTabs = screen.getAllByRole('button', { name: /Sign Up/i });
     fireEvent.click(signUpTabs[0]);
     expect(screen.getByText(/Create New Account/i)).toBeInTheDocument();

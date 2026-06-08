@@ -12,6 +12,7 @@ import { getPropertiesQueryKey, getTransactionsQueryKey, toAppUser } from '../mo
 
 const GLOBAL_CURRENCY_STORAGE_KEY = 'global_currency';
 const CURRENCY_API_KEY_STORAGE_KEY = 'currency_api_key';
+const LANGUAGE_STORAGE_KEY = 'app_language';
 
 function getErrorCode(error: unknown): string | undefined {
   if (!error || typeof error !== 'object') return undefined;
@@ -25,6 +26,24 @@ function readSavedCurrency(): CurrencyCode | null {
   } catch (error) {
     console.error('Failed to load global currency', error);
     return null;
+  }
+}
+
+function readSavedLanguage(): Language | null {
+  try {
+    const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+    return saved === 'en' || saved === 'he' ? saved : null;
+  } catch (error) {
+    console.error('Failed to load language', error);
+    return null;
+  }
+}
+
+function persistLanguage(language: Language): void {
+  try {
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch (error) {
+    console.error('Failed to persist language', error);
   }
 }
 
@@ -53,7 +72,7 @@ export function useAppViewModel(): AppViewModel {
   const [view, setView] = useState<ViewState>(ViewState.LOGIN);
   const [user, setUser] = useState<AppUser | null>(null);
   const [globalCurrency, setGlobalCurrency] = useState<CurrencyCode>('NIS');
-  const [lang, setLang] = useState<Language>('en');
+  const [lang, setLang] = useState<Language>(() => readSavedLanguage() || 'en');
   const [loading, setLoading] = useState(true);
   const [isDemo, setIsDemo] = useState(false);
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
@@ -108,6 +127,10 @@ export function useAppViewModel(): AppViewModel {
   useEffect(() => {
     persistCurrency(globalCurrency);
   }, [globalCurrency]);
+
+  useEffect(() => {
+    persistLanguage(lang);
+  }, [lang]);
 
   useEffect(() => {
     return currencyService.subscribe(() => {
