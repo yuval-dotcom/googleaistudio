@@ -1,6 +1,6 @@
 import { Router, type ErrorRequestHandler, type RequestHandler } from 'express';
 import multer from 'multer';
-import { requireAuth } from '../middleware/authMiddleware.js';
+import { requireUploadRateLimit } from '../middleware/rateLimitMiddleware.js';
 import {
   getUploadMiddleware,
   handleDeleteUpload,
@@ -10,8 +10,6 @@ import {
 
 const router = Router();
 const uploadMw = getUploadMiddleware(multer);
-
-router.use(requireAuth);
 
 router.get('/sign', async (req, res, next) => {
   try {
@@ -45,6 +43,6 @@ const uploadErrorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   res.status(400).json({ error: err?.message || 'Upload failed' });
 };
 
-router.post('/', uploadMw, uploadHandler, uploadErrorHandler);
+router.post('/', requireUploadRateLimit, uploadMw, uploadHandler, uploadErrorHandler);
 
 export default router;

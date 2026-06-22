@@ -28,6 +28,21 @@ const distPath = path.resolve(__dirname, '..', 'dist');
 const indexPath = path.join(distPath, 'index.html');
 const hasDist = fs.existsSync(distPath) && fs.existsSync(indexPath);
 
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob: https://*.tile.openstreetmap.org",
+  "connect-src 'self' https://api.currencyfreaks.com https://api.frankfurter.app",
+  "media-src 'self' blob:",
+  "manifest-src 'self'",
+].join('; ');
+
 // Create and configure the Express application
 export const app = express();
 app.disable('x-powered-by');
@@ -36,11 +51,17 @@ app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
+  res.setHeader('Content-Security-Policy', contentSecurityPolicy);
+  if (process.env.NODE_ENV === 'production' || process.env.VERCEL) {
+    res.setHeader('Strict-Transport-Security', 'max-age=15552000; includeSubDomains');
+  }
   next();
 });
-app.use(express.json());
+app.use(express.json({ limit: '256kb' }));
 
 // API overview – open http://localhost:3000/api in the browser to see all endpoints
 app.get('/api', (req, res) => {

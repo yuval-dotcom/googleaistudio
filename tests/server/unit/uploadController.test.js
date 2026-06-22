@@ -80,17 +80,17 @@ describe('uploadController', () => {
   });
 
   describe('handleUpload', () => {
-    it('returns 400 when file is missing', () => {
+    it('returns 400 when file is missing', async () => {
       const req = {};
       const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
 
-      handleUpload(req, res);
+      await handleUpload(req, res);
 
       expect(res.status).toHaveBeenCalledWith(400);
       expect(res.json).toHaveBeenCalledWith({ error: 'No file uploaded' });
     });
 
-    it('returns image response payload for uploaded image', () => {
+    it('returns image response payload for uploaded image', async () => {
       const req = {
         file: {
           filename: 'abc-123.png',
@@ -100,7 +100,7 @@ describe('uploadController', () => {
       };
       const res = { json: vi.fn() };
 
-      handleUpload(req, res);
+      await handleUpload(req, res);
       const payload = res.json.mock.calls[0][0];
 
       expect(payload.id).toBe('abc-123.png');
@@ -111,7 +111,7 @@ describe('uploadController', () => {
       expect(typeof payload.uploadedAt).toBe('string');
     });
 
-    it('returns pdf type for non-image mimetype', () => {
+    it('returns pdf type for non-image mimetype', async () => {
       const req = {
         file: {
           filename: '../unsafe.pdf',
@@ -121,7 +121,7 @@ describe('uploadController', () => {
       };
       const res = { json: vi.fn() };
 
-      handleUpload(req, res);
+      await handleUpload(req, res);
       const payload = res.json.mock.calls[0][0];
 
       expect(payload.url).toBe('/uploads/unsafe.pdf');
@@ -131,7 +131,7 @@ describe('uploadController', () => {
     it('stores durable uploads under the authenticated user prefix', async () => {
       setDurableEnv();
       const tempFile = path.join(os.tmpdir(), `contract-${Date.now()}.pdf`);
-      await fs.writeFile(tempFile, 'pdf');
+      await fs.writeFile(tempFile, '%PDF-1.4\n');
       const fetchMock = vi
         .fn()
         .mockResolvedValueOnce({ ok: true })
@@ -179,7 +179,7 @@ describe('uploadController', () => {
     it('rejects durable upload when authenticated user id is missing', async () => {
       setDurableEnv();
       const tempFile = path.join(os.tmpdir(), `contract-${Date.now()}.pdf`);
-      await fs.writeFile(tempFile, 'pdf');
+      await fs.writeFile(tempFile, '%PDF-1.4\n');
       const fetchMock = vi.fn();
       vi.stubGlobal('fetch', fetchMock);
       const req = {
@@ -197,6 +197,29 @@ describe('uploadController', () => {
       expect(fetchMock).not.toHaveBeenCalled();
       expect(res.status).toHaveBeenCalledWith(401);
       expect(res.json).toHaveBeenCalledWith({ error: 'Authentication required' });
+    });
+
+    it('rejects uploads when content does not match the file extension', async () => {
+      const tempFile = path.join(os.tmpdir(), `fake-${Date.now()}.pdf`);
+      await fs.writeFile(tempFile, 'not a pdf');
+      const req = {
+        userId: 'user-1',
+        file: {
+          path: tempFile,
+          filename: 'fake.pdf',
+          originalname: 'fake.pdf',
+          mimetype: 'application/pdf',
+        },
+      };
+      const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+
+      await handleUpload(req, res);
+
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({
+        error: 'Uploaded file content does not match its extension',
+      });
+      await expect(fs.access(tempFile)).rejects.toThrow();
     });
 
     it('returns local signed URL for stored upload paths', async () => {

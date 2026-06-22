@@ -31,4 +31,13 @@ describe('rateLimiterService', () => {
     expect(isRateLimitAllowed('1.1.1.1')).toBe(false);
     expect(isRateLimitAllowed('2.2.2.2')).toBe(true);
   });
+
+  it('tracks different buckets separately for the same IP', () => {
+    const ip = '10.10.10.10';
+    for (let i = 0; i < 2; i++) {
+      expect(isRateLimitAllowed(ip, { bucket: 'upload', max: 2 })).toBe(true);
+    }
+    expect(isRateLimitAllowed(ip, { bucket: 'upload', max: 2 })).toBe(false);
+    expect(isRateLimitAllowed(ip, { bucket: 'admin', max: 2 })).toBe(true);
+  });
 });

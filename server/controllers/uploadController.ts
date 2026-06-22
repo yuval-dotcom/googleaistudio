@@ -22,6 +22,7 @@ const UPLOAD_DIR = getUploadsDir();
 const MAX_SIZE = 10 * 1024 * 1024;
 const ALLOWED_EXT = ['.pdf', '.png', '.jpg', '.jpeg'];
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg']);
+const SIGNATURE_BYTES = 12;
 
 function ensureUploadsDir() {
   if (!fs.existsSync(UPLOAD_DIR)) {
@@ -150,6 +151,49 @@ function getUploadType(fileName: string) {
   return IMAGE_EXT.has(path.extname(fileName).toLowerCase()) ? 'image' : 'pdf';
 }
 
+function hasAllowedSignature(ext: string, header: Buffer) {
+  if (ext === '.pdf') {
+    return header.subarray(0, 5).toString('ascii') === '%PDF-';
+  }
+  if (ext === '.png') {
+    return header.length >= 8
+      && header[0] === 0x89
+      && header[1] === 0x50
+      && header[2] === 0x4e
+      && header[3] === 0x47
+      && header[4] === 0x0d
+      && header[5] === 0x0a
+      && header[6] === 0x1a
+      && header[7] === 0x0a;
+  }
+  if (ext === '.jpg' || ext === '.jpeg') {
+    return header.length >= 3
+      && header[0] === 0xff
+      && header[1] === 0xd8
+      && header[2] === 0xff;
+  }
+  return false;
+}
+
+async function isUploadContentAllowed(file: Express.Multer.File) {
+  const ext = path.extname(file.originalname || file.filename).toLowerCase();
+  if (!ALLOWED_EXT.includes(ext)) return false;
+  if (!file.path) return true;
+
+  try {
+    const handle = await fsPromises.open(file.path, 'r');
+    try {
+      const header = Buffer.alloc(SIGNATURE_BYTES);
+      const { bytesRead } = await handle.read(header, 0, SIGNATURE_BYTES, 0);
+      return hasAllowedSignature(ext, header.subarray(0, bytesRead));
+    } finally {
+      await handle.close();
+    }
+  } catch (_error) {
+    return false;
+  }
+}
+
 function logUploadSystemError(userId: string | undefined, message: string, operation: string, statusCode: number) {
   void createSystemLog({
     userId,
@@ -167,6 +211,13 @@ export async function handleUpload(req: AuthRequest, res: Response) {
   }
 
   const type = getUploadType(req.file.originalname || req.file.filename);
+  const contentAllowed = await isUploadContentAllowed(req.file);
+  if (!contentAllowed) {
+    await cleanupTempFile(req.file.path);
+    logUploadSystemError(req.userId, 'Rejected upload with invalid file signature', 'validate', 400);
+    res.status(400).json({ error: 'Uploaded file content does not match its extension' });
+    return;
+  }
 
   if (process.env.VERCEL) {
     if (!isDurableUploadConfigured()) {

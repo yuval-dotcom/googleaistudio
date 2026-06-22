@@ -126,6 +126,18 @@ describe('assetService (server)', () => {
     expect(created.type).toBe('RESIDENTIAL');
   });
 
+  it('getAssetById scopes lookup to the current user', async () => {
+    (prisma.asset.findFirst as any).mockResolvedValue(null);
+
+    const result = await assetService.getAssetById('asset-1', 'user-1');
+
+    expect(prisma.asset.findFirst).toHaveBeenCalledWith({
+      where: { id: 'asset-1', userId: 'user-1' },
+      include: expect.any(Object),
+    });
+    expect(result).toBeNull();
+  });
+
   it('createAsset uses purchase price as current value fallback', async () => {
     (prisma.asset.create as any).mockResolvedValue({
       id: 'a4',
@@ -268,5 +280,15 @@ describe('assetService (server)', () => {
     await assetService.updateAsset('a5', { currentValue: 0 }, 'u2');
 
     expect((prisma.asset.update as any).mock.calls[0][0].data).not.toHaveProperty('currentValue');
+  });
+
+  it('deleteAsset scopes deletion to the current user', async () => {
+    (prisma.asset.delete as any).mockResolvedValue({ id: 'asset-1' });
+
+    await assetService.deleteAsset('asset-1', 'user-1');
+
+    expect(prisma.asset.delete).toHaveBeenCalledWith({
+      where: { id: 'asset-1', userId: 'user-1' },
+    });
   });
 });
